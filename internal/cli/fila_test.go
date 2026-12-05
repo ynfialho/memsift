@@ -66,7 +66,7 @@ func TestFilaComItens(t *testing.T) {
 	if !reflect.DeepEqual(got, fila) {
 		t.Errorf("fila = %+v, quero %+v", got, fila)
 	}
-	if strings.TrimSpace(saida) != strings.TrimSpace(string(exemplo)) {
+	if strings.TrimSpace(saida) != strings.TrimSpace(strings.ReplaceAll(string(exemplo), "\r\n", "\n")) {
 		t.Errorf("saída difere do exemplo do contrato:\n%s", saida)
 	}
 }
