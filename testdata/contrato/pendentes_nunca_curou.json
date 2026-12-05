@@ -1,0 +1,7 @@
+{
+  "repo": "...", "diretorio_memoria": "...", "raiz": "...",
+  "ultima_curadoria": null,
+  "indice": { "linhas": 210, "bytes": 9000, "acima_do_limite": true },
+  "memorias": [],
+  "avisos": ["quebrado.md: frontmatter ausente"]
+}

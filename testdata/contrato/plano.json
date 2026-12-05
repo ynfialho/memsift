@@ -1,0 +1,26 @@
+{
+  "versao": 1,
+  "repo": "-Users-ana-proj-memsift",
+  "diretorio_memoria": "/Users/ana/.claude/projects/-Users-ana-proj-memsift/memory",
+  "raiz": "/Users/ana/proj/memsift",
+  "decisoes": [
+    {
+      "memoria": "/abs/.../memory/sqlc-nullable.md",
+      "nivel": "situacao_parecida",
+      "motivo": "mesma correção em dois projetos Go com sqlc",
+      "slug": "go-sqlc-nullable",
+      "conteudo": "Use sql.Null* ... ",
+      "descricao": "",
+      "paths": ["**/*.go", "**/sqlc.yaml"],
+      "condicao": "em projetos Go com sqlc",
+      "evidencia": [
+        { "repo": "-Users-ana-proj-memsift", "memoria": "/abs/.../sqlc-nullable.md" },
+        { "repo": "-Users-ana-proj-outro", "memoria": "/abs/.../nulos-sqlc.md" }
+      ],
+      "conceito": "",
+      "confirmado": true,
+      "manter_original": false
+    }
+  ],
+  "finalizar": true
+}

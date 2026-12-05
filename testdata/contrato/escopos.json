@@ -1,0 +1,10 @@
+{
+  "repositorio": { "repo": "...", "diretorio_memoria": "...", "memorias": 12, "indice": { "linhas": 14, "bytes": 1200, "acima_do_limite": false } },
+  "parte_repositorio": [ { "id": "...", "arquivo": "...", "paths": ["..."], "resumo": "primeira linha" } ],
+  "situacao_parecida": [ { "id": "...", "arquivo": "...", "paths": ["**/*.go"], "resumo": "primeira linha" }, { "id": "...", "arquivo": "...", "paths": [], "resumo": "regra sem paths no frontmatter" } ],
+  "skill": [ { "id": "...", "arquivo": "...", "nome": "...", "descricao": "..." } ],
+  "global": [ { "id": "...", "arquivo": "...", "resumo": "primeira linha" } ],
+  "decisoes_recentes": [
+    {"tipo":"decisao","id":"20261204T201500Z-a1b2","em":"2026-12-04T20:15:00Z","repo":"...","memoria":"...","nivel":"situacao_parecida","motivo":"...","destino":"...","criados":[{"arquivo":"...","sha256":"..."}],"alterados":[],"removidos":[{"arquivo":"...","backup":"..."}],"linha_indice_removida":"- [sqlc](sqlc-nullable.md) — ...","conceito":""}
+  ]
+}

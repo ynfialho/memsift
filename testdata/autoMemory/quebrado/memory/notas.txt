@@ -1,0 +1,1 @@
+Rascunho solto, não é memória: lembrar de olhar o cache do Redis.

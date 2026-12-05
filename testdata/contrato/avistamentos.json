@@ -1,0 +1,19 @@
+{
+  "versao": 1,
+  "conceitos": [
+    {
+      "id": "go-sqlc-nullable",
+      "resumo": "Colunas anuláveis no sqlc pedem sql.Null* em vez de ponteiros",
+      "ocorrencias": [ { "repo": "...", "memoria": "...", "em": "2026-12-04T20:15:00Z" } ],
+      "promovido": null,
+      "recusado_em": null
+    },
+    {
+      "id": "testes-banco-real",
+      "resumo": "Testes de integração usam banco real",
+      "ocorrencias": [ { "repo": "...", "memoria": "...", "em": "2026-12-04T20:15:00Z" } ],
+      "promovido": { "decisao": "20261204T201500Z-a1b2", "nivel": "situacao_parecida", "em": "2026-12-04T20:15:00Z" },
+      "recusado_em": "2026-12-04T20:20:00Z"
+    }
+  ]
+}
