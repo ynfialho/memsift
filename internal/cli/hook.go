@@ -4,9 +4,11 @@ import (
 	"io"
 
 	"github.com/ynfialho/memsift/internal/ambiente"
+	"github.com/ynfialho/memsift/internal/contrato"
+	"github.com/ynfialho/memsift/internal/hooks"
 )
 
-// cmdHook implementa `curador hook session-end|session-start|pre-compact` (CONTRATOS §6). Stub do T00.
 func cmdHook(amb ambiente.Ambiente, args []string, stdin io.Reader, stdout io.Writer) int {
-	return naoImplementado(stdout)
+	hooks.Rodar(amb, args, stdin, stdout)
+	return contrato.SaidaOK
 }

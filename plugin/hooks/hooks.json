@@ -1,4 +1,8 @@
 {
-  "description": "memsift",
-  "hooks": {}
+  "description": "memsift: anota memórias a curar e protege aprendizados na compactação",
+  "hooks": {
+    "SessionEnd":   [ { "hooks": [ { "type": "command", "command": "curador", "args": ["hook", "session-end"] } ] } ],
+    "SessionStart": [ { "matcher": "startup|resume|clear", "hooks": [ { "type": "command", "command": "curador", "args": ["hook", "session-start"] } ] } ],
+    "PreCompact":   [ { "hooks": [ { "type": "command", "command": "curador", "args": ["hook", "pre-compact"] } ] } ]
+  }
 }
