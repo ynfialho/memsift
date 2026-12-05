@@ -4,13 +4,15 @@ import (
 	"bufio"
 	"bytes"
 	"crypto/rand"
-	"encoding/hex"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
+	"sync"
+	"time"
 
 	"github.com/ynfialho/memsift/internal/ambiente"
 	"github.com/ynfialho/memsift/internal/contrato"
@@ -29,9 +31,17 @@ func AcrescentarRegistroSemTrava(amb ambiente.Ambiente, linha contrato.LinhaRegi
 	if err != nil {
 		return fmt.Errorf("codificando linha de %s: %w", caminho, err)
 	}
-	f, err := os.OpenFile(caminho, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	f, err := os.OpenFile(caminho, os.O_APPEND|os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return fmt.Errorf("abrindo %s: %w", caminho, err)
+	}
+	inicio, err := terminaSemQuebra(f)
+	if err != nil {
+		_ = f.Close()
+		return fmt.Errorf("lendo %s: %w", caminho, err)
+	}
+	if inicio {
+		dados = append([]byte{'\n'}, dados...)
 	}
 	_, errEscrita := f.Write(append(dados, '\n'))
 	errFechar := f.Close()
@@ -62,7 +72,11 @@ func LerRegistro(amb ambiente.Ambiente) ([]contrato.LinhaRegistro, error) {
 		if errLeitura != nil && !errors.Is(errLeitura, io.EOF) {
 			return nil, fmt.Errorf("lendo %s: %w", caminho, errLeitura)
 		}
-		if texto := bytes.TrimSpace(bruta); len(texto) > 0 {
+		texto := bytes.TrimSpace(bruta)
+		if len(texto) > 0 && !json.Valid(texto) {
+			RegistrarErro(amb, "lendo "+ArquivoRegistro, fmt.Errorf("linha %d não é JSON e foi ignorada", numero))
+		}
+		if len(texto) > 0 && json.Valid(texto) {
 			var linha contrato.LinhaRegistro
 			if err := json.Unmarshal(texto, &linha); err != nil {
 				return nil, fmt.Errorf("lendo %s linha %d: %w", caminho, numero, err)
@@ -75,8 +89,64 @@ func LerRegistro(amb ambiente.Ambiente) ([]contrato.LinhaRegistro, error) {
 	}
 }
 
+var ids struct {
+	sync.Mutex
+	usados map[string]map[uint16]bool
+}
+
 func NovoID(amb ambiente.Ambiente) string {
+	ids.Lock()
+	defer ids.Unlock()
+	if ids.usados == nil {
+		ids.usados = map[string]map[uint16]bool{}
+	}
+	quando := amb.Agora().UTC().Truncate(time.Second)
+	segundo := quando.Format(formatoID)
+	for len(ids.usados[segundo]) == 1<<16 {
+		quando = quando.Add(time.Second)
+		segundo = quando.Format(formatoID)
+	}
+	usados := ids.usados[segundo]
+	if usados == nil {
+		esquecerSegundosAntigos()
+		usados = map[uint16]bool{}
+		ids.usados[segundo] = usados
+	}
 	var b [2]byte
 	_, _ = rand.Read(b[:])
-	return amb.Agora().UTC().Format("20060102T150405Z") + "-" + hex.EncodeToString(b[:])
+	n := binary.BigEndian.Uint16(b[:])
+	for usados[n] {
+		n++
+	}
+	usados[n] = true
+	return fmt.Sprintf("%s-%04x", segundo, n)
+}
+
+const (
+	formatoID         = "20060102T150405Z"
+	segundosLembrados = 120
+)
+
+func esquecerSegundosAntigos() {
+	for len(ids.usados) >= segundosLembrados {
+		maisAntigo := ""
+		for s := range ids.usados {
+			if maisAntigo == "" || s < maisAntigo {
+				maisAntigo = s
+			}
+		}
+		delete(ids.usados, maisAntigo)
+	}
+}
+
+func terminaSemQuebra(f *os.File) (bool, error) {
+	info, err := f.Stat()
+	if err != nil || info.Size() == 0 {
+		return false, err
+	}
+	var ultimo [1]byte
+	if _, err := f.ReadAt(ultimo[:], info.Size()-1); err != nil {
+		return false, err
+	}
+	return ultimo[0] != '\n', nil
 }

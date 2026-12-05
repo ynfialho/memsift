@@ -256,8 +256,10 @@ func TestSessionEndEnfileira(t *testing.T) {
 	if fila.Itens[0] != espera {
 		t.Errorf("item = %+v, esperava %+v", fila.Itens[0], espera)
 	}
-	if _, err := os.Stat(filepath.Join(amb.DataDir, ".lock")); !errors.Is(err, os.ErrNotExist) {
+	if destravar, err := estado.Travar(amb, 0); err != nil {
 		t.Errorf("trava deveria ter sido liberada: %v", err)
+	} else {
+		destravar()
 	}
 }
 
@@ -589,8 +591,10 @@ func TestSessionStartDesenfileiraSemPendentes(t *testing.T) {
 	if len(fila.Itens) != 1 || fila.Itens[0].Repo != "-outro-repo" {
 		t.Errorf("fila = %+v", fila)
 	}
-	if _, err := os.Stat(filepath.Join(amb.DataDir, ".lock")); !errors.Is(err, os.ErrNotExist) {
+	if destravar, err := estado.Travar(amb, 0); err != nil {
 		t.Errorf("trava deveria ter sido liberada: %v", err)
+	} else {
+		destravar()
 	}
 }
 

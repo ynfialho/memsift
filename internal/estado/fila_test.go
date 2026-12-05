@@ -2,6 +2,7 @@ package estado
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
 	"os"
 	"os/exec"
@@ -18,11 +19,7 @@ import (
 	"github.com/ynfialho/memsift/internal/contrato"
 )
 
-const (
-	envModo = "MEMSIFT_TESTE_MODO"
-	envData = "MEMSIFT_TESTE_DATA"
-	envRepo = "MEMSIFT_TESTE_REPO"
-)
+const modoAuxiliar = "memsift-enfileirar"
 
 func itemTeste(repo string, pendentes int) contrato.ItemFila {
 	return contrato.ItemFila{
@@ -105,8 +102,10 @@ func TestEnfileirar(t *testing.T) {
 	if em := bruto["itens"].([]any)[0].(map[string]any)["enfileirado_em"]; em != "2026-12-04T21:00:00Z" {
 		t.Errorf("enfileirado_em = %v, quero UTC", em)
 	}
-	if _, err := os.Stat(filepath.Join(amb.DataDir, ArquivoTrava)); !os.IsNotExist(err) {
-		t.Error("Enfileirar deixou o .lock para trás")
+	if destravar, err := Travar(amb, 0); err != nil {
+		t.Errorf("Enfileirar não soltou a trava: %v", err)
+	} else {
+		destravar()
 	}
 }
 
@@ -173,11 +172,12 @@ func TestFilaCorrompida(t *testing.T) {
 }
 
 func TestProcessoAuxiliar(t *testing.T) {
-	if os.Getenv(envModo) != "enfileirar" {
+	args := flag.Args()
+	if len(args) != 3 || args[0] != modoAuxiliar {
 		t.Skip("só roda como processo filho")
 	}
-	amb := ambiente.Ambiente{DataDir: os.Getenv(envData), Agora: time.Now}
-	prefixo := os.Getenv(envRepo)
+	amb := ambiente.Ambiente{DataDir: args[1], Agora: func() time.Time { return ambienteteste.Agora }}
+	prefixo := args[2]
 	for i := 0; i < 4; i++ {
 		if err := Enfileirar(amb, itemTeste(prefixo+"-"+strconv.Itoa(i), i)); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -189,18 +189,12 @@ func TestProcessoAuxiliar(t *testing.T) {
 
 func TestEnfileirarConcorrente(t *testing.T) {
 	amb := ambienteteste.Novo(t)
-	amb.Agora = time.Now
 
 	const goroutines, processos = 20, 5
 	var quer []string
 	var filhos []*exec.Cmd
 	for p := 0; p < processos; p++ {
-		cmd := exec.Command(os.Args[0], "-test.run=^TestProcessoAuxiliar$")
-		cmd.Env = append(os.Environ(),
-			envModo+"=enfileirar",
-			envData+"="+amb.DataDir,
-			envRepo+"=proc"+strconv.Itoa(p),
-		)
+		cmd := exec.Command(os.Args[0], "-test.run=^TestProcessoAuxiliar$", "--", modoAuxiliar, amb.DataDir, "proc"+strconv.Itoa(p))
 		filhos = append(filhos, cmd)
 		for i := 0; i < 4; i++ {
 			quer = append(quer, fmt.Sprintf("proc%d-%d", p, i))
@@ -258,7 +252,9 @@ func TestEnfileirarConcorrente(t *testing.T) {
 	if !reflect.DeepEqual(got, quer) {
 		t.Errorf("repos (%d) = %v\nquero (%d) = %v", len(got), got, len(quer), quer)
 	}
-	if _, err := os.Stat(filepath.Join(amb.DataDir, ArquivoTrava)); !os.IsNotExist(err) {
-		t.Error(".lock ficou para trás")
+	if destravar, err := Travar(amb, 0); err != nil {
+		t.Errorf("a trava não ficou livre: %v", err)
+	} else {
+		destravar()
 	}
 }
