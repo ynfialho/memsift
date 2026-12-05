@@ -1,0 +1,39 @@
+version: 2
+
+project_name: curador
+
+builds:
+  - id: curador
+    main: ./cmd/curador
+    binary: curador
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X github.com/ynfialho/memsift/internal/cli.Versao={{.Version}}
+
+archives:
+  - id: curador
+    ids:
+      - curador
+    formats: [tar.gz]
+    name_template: "curador_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - README.md
+      - LICENSE
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+changelog:
+  sort: asc

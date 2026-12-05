@@ -50,7 +50,7 @@ func TestExpandirHome(t *testing.T) {
 		{"~/mem", filepath.Join(home, "mem")},
 		{"~/a/b", filepath.Join(home, "a", "b")},
 		{"/abs/mem", filepath.FromSlash("/abs/mem")},
-		{"~outro/mem", "~outro/mem"},
+		{"~outro/mem", filepath.FromSlash("~outro/mem")},
 	}
 	for _, c := range casos {
 		if got := expandirHome(c.entrada, home); got != c.quero {
