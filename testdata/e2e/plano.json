@@ -1,0 +1,36 @@
+{
+  "versao": 1,
+  "repo": "@REPO@",
+  "diretorio_memoria": "@MEMORIA@",
+  "raiz": "@RAIZ@",
+  "decisoes": [
+    {
+      "memoria": "@MEMORIA@/rascunho-descartavel.md",
+      "nivel": "descartar",
+      "motivo": "anotação sem valor duradouro"
+    },
+    {
+      "memoria": "@MEMORIA@/testes-integracao.md",
+      "nivel": "repositorio",
+      "motivo": "fato do projeto, fica no auto memory",
+      "conteudo": "Os testes em `internal/integracao/` rodam contra um Postgres real.\n"
+    },
+    {
+      "memoria": "@MEMORIA@/sqlc-generate.md",
+      "nivel": "parte_repositorio",
+      "motivo": "vale só ao mexer em queries",
+      "slug": "sqlc-generate",
+      "conteudo": "Depois de alterar um arquivo em `queries/`, rode `sqlc generate` antes de compilar.\n",
+      "paths": ["queries/**/*.sql"]
+    },
+    {
+      "memoria": "@MEMORIA@/perfil-usuario.md",
+      "nivel": "global",
+      "motivo": "preferência geral de resposta",
+      "slug": "perfil-respostas",
+      "conteudo": "Prefira respostas curtas e em português.\n",
+      "confirmado": true
+    }
+  ],
+  "finalizar": true
+}
