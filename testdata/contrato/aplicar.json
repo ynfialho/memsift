@@ -1,0 +1,5 @@
+{
+  "aplicadas": [ { "id": "20261204T201500Z-a1b2", "memoria": "...", "nivel": "...", "destino": "..." } ],
+  "erros": [ { "indice": 0, "memoria": "...", "erro": "slug inválido" } ],
+  "indice": { "linhas": 40, "bytes": 2900, "acima_do_limite": false }
+}

@@ -1,0 +1,3 @@
+- [sqlc generate](sqlc-generate.md) — sempre rodar sqlc generate depois de mudar queries
+- [Testes de integração](testes-integracao.md) — testes de integração usam banco real, nunca mock
+- [Perfil do usuário](perfil-usuario.md) — engenheira backend, prefere respostas curtas e em português

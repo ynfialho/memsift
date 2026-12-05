@@ -1,0 +1,5 @@
+{
+  "claude_md": ["/Users/ana/.claude/CLAUDE.md", "/Users/ana/proj/memsift/CLAUDE.md"],
+  "regras": [ { "arquivo": "...", "escopo": "usuario", "paths": ["**/*.go"], "memsift": true, "primeira_linha": "..." } ],
+  "skills": [ { "arquivo": ".../SKILL.md", "escopo": "usuario", "nome": "...", "descricao": "..." } ]
+}

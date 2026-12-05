@@ -1,0 +1,2 @@
+- [Deploy em staging](deploy-staging.md) — deploy de staging só pelo pipeline, nunca kubectl apply manual
+- [Revisão de PR](revisao-pr.md) — abrir PR pequeno, um assunto por PR
