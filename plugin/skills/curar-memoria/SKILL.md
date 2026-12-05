@@ -26,7 +26,7 @@ curador --data "${CLAUDE_PLUGIN_DATA}" inventario
 ```
 
 - Se o shell disser que `curador` não existe: diga ao usuário que o executável `curador` precisa estar instalado e no `PATH` (instruções no README do memsift) e pare.
-- Se `pendentes` vier com `memorias` vazia: diga "nada a curar" e pare.
+- Se `pendentes` vier com `memorias` vazia: rode `curador --data "${CLAUDE_PLUGIN_DATA}" marcar-curado` para tirar o repositório da fila, diga "nada a curar" e pare.
 - Se algum comando sair com código diferente de 0: mostre o `erro` do JSON ao usuário e pare.
 - Guarde `repo`, `diretorio_memoria` e `raiz` da saída de `pendentes`; eles vão no plano.
 
@@ -121,15 +121,18 @@ PLANO
 - Código 0: siga para o passo 6.
 - Código 2: nada foi escrito. Leia `erros`, corrija só as decisões apontadas por `indice` e reenvie o plano inteiro. Se a correção exigir mudar o nível de uma promoção ou o texto que o usuário aprovou, pergunte de novo antes.
 - Código 4: mostre ao usuário o que está em `aplicadas` e o erro. Não tente de novo sozinho.
+- Qualquer outro código: mostre o `erro` ao usuário e pare.
+
+Se o `curador` recusar uma decisão `parte_repositorio` porque `raiz` não é repositório git, mude essa decisão para `repositorio`; não tente outros `paths`.
 
 ## Passo 6 — Índice
 
-Se `indice.acima_do_limite` for verdadeiro na saída de `aplicar`, o `MEMORY.md` passou do que o Claude Code carrega. Proponha ao usuário juntar memórias parecidas do repositório:
+Se `indice.acima_do_limite` for verdadeiro na saída de `aplicar`, o `MEMORY.md` passou do que o Claude Code carrega. Proponha ao usuário juntar memórias parecidas do repositório. Escolha as candidatas por `titulo` e `descricao` nas memórias do repositório atual na saída de `memorias --todos` e leia com Read cada uma que for entrar na junção antes de escrever qualquer `conteudo`; nada que só exista no corpo de uma duplicada pode se perder.
 
 - uma decisão `repositorio` com `conteudo` reunindo o que as memórias parecidas dizem;
 - uma decisão `descartar` para cada duplicada.
 
-Com o sim do usuário, repita o passo 5 só com essas decisões, com `"finalizar": true`.
+Com o sim do usuário, envie um novo plano como no passo 5, mas com `decisoes` contendo só essas, e só para memórias que ainda estão no auto memory depois do primeiro `aplicar`. Mantenha `"finalizar": true`.
 
 ## Passo 7 — Relatório
 

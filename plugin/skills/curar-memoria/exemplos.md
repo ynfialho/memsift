@@ -198,7 +198,8 @@ Em `memorias --todos` os repositórios `-Users-ana-proj-estoque` e `-Users-ana-p
   "conteudo": "Não escreva comentários no código. Explique as mudanças na descrição do PR ou na resposta.\n\n**Por quê:** preferência do usuário em todos os projetos.",
   "evidencia": [
     { "repo": "-Users-ana-proj-loja", "memoria": "/Users/ana/.claude/projects/-Users-ana-proj-loja/memory/sem-comentarios.md" },
-    { "repo": "-Users-ana-proj-estoque", "memoria": "/Users/ana/.claude/projects/-Users-ana-proj-estoque/memory/sem-comentarios.md" }
+    { "repo": "-Users-ana-proj-estoque", "memoria": "/Users/ana/.claude/projects/-Users-ana-proj-estoque/memory/sem-comentarios.md" },
+    { "repo": "-Users-ana-proj-cli", "memoria": "/Users/ana/.claude/projects/-Users-ana-proj-cli/memory/comentarios.md" }
   ],
   "confirmado": true
 }
