@@ -64,9 +64,11 @@ func TestSubcomandosRegistrados(t *testing.T) {
 	}
 }
 
+var implementados = map[string]bool{"versao": true, "fila": true}
+
 func TestStubs(t *testing.T) {
 	for nome := range subcomandos {
-		if nome == "versao" {
+		if implementados[nome] {
 			continue
 		}
 		t.Run(nome, func(t *testing.T) {
@@ -209,7 +211,7 @@ func TestHookComCuradorAtivo(t *testing.T) {
 	if codigo, _ := rodar(t, amb, "versao"); codigo != contrato.SaidaOK {
 		t.Errorf("versao com CuradorAtivo: código %d", codigo)
 	}
-	if codigo, _ := rodar(t, amb, "fila"); codigo != contrato.SaidaNaoImplementado {
+	if codigo, _ := rodar(t, amb, "fila"); codigo != contrato.SaidaOK {
 		t.Errorf("fila com CuradorAtivo: código %d", codigo)
 	}
 }
