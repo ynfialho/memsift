@@ -4,9 +4,17 @@ import (
 	"io"
 
 	"github.com/ynfialho/memsift/internal/ambiente"
+	"github.com/ynfialho/memsift/internal/contrato"
+	"github.com/ynfialho/memsift/internal/curadoria"
 )
 
-// cmdMarcarCurado implementa `curador marcar-curado` (CONTRATOS §6). Stub do T00.
 func cmdMarcarCurado(amb ambiente.Ambiente, args []string, stdin io.Reader, stdout io.Writer) int {
-	return naoImplementado(stdout)
+	if len(args) > 0 {
+		return escreverErro(stdout, "uso: curador marcar-curado", contrato.SaidaInvalida)
+	}
+	res, err := curadoria.MarcarCurado(amb)
+	if err != nil {
+		return falhaCuradoria(stdout, err)
+	}
+	return imprimir(stdout, res)
 }

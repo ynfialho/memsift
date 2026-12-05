@@ -64,7 +64,7 @@ func TestSubcomandosRegistrados(t *testing.T) {
 	}
 }
 
-var implementados = map[string]bool{"versao": true, "segredos": true, "inventario": true, "fila": true, "hook": true}
+var implementados = map[string]bool{"versao": true, "segredos": true, "inventario": true, "fila": true, "hook": true, "pendentes": true, "memorias": true, "aplicar": true, "marcar-curado": true, "escopos": true, "desfazer": true}
 
 func TestStubs(t *testing.T) {
 	for nome := range subcomandos {
