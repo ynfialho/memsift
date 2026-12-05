@@ -11,10 +11,9 @@ import (
 	"time"
 )
 
-const (
-	timeoutRaiz    = 300 * time.Millisecond
-	timeoutExclude = 2 * time.Second
-)
+const timeoutExclude = 2 * time.Second
+
+var timeoutRaiz = 300 * time.Millisecond
 
 func git(timeout time.Duration, dir string, args ...string) (string, error) {
 	ctx, cancelar := context.WithTimeout(context.Background(), timeout)

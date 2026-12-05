@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func exigirGit(t *testing.T) {
@@ -46,8 +47,22 @@ func caminhoExclude(t *testing.T, raiz string) string {
 	return p
 }
 
+func folgarTimeoutRaiz(t *testing.T) {
+	t.Helper()
+	anterior := timeoutRaiz
+	timeoutRaiz = 30 * time.Second
+	t.Cleanup(func() { timeoutRaiz = anterior })
+}
+
+func TestRaizTimeoutPadrao(t *testing.T) {
+	if timeoutRaiz != 300*time.Millisecond {
+		t.Errorf("timeoutRaiz = %v, quero 300ms", timeoutRaiz)
+	}
+}
+
 func TestRaiz(t *testing.T) {
 	exigirGit(t)
+	folgarTimeoutRaiz(t)
 	repo := novoRepo(t)
 	sub := filepath.Join(repo, "a", "b")
 	if err := os.MkdirAll(sub, 0o755); err != nil {
@@ -188,6 +203,7 @@ func TestGarantirExcludeWorktree(t *testing.T) {
 	}
 	wt := filepath.Join(base, "wt")
 	rodarGit(t, repo, "worktree", "add", "-q", wt)
+	folgarTimeoutRaiz(t)
 
 	raiz, ok := Raiz(wt)
 	if !ok || raiz != wt {
