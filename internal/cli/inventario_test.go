@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -98,8 +99,8 @@ func TestCmdInventarioArgumentoExtra(t *testing.T) {
 }
 
 func TestCmdInventarioErroDeLeitura(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root lê qualquer arquivo")
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("chmod não tira a leitura aqui")
 	}
 	amb := ambienteteste.Novo(t)
 	regra := filepath.Join(amb.ConfigDir, "rules", "r.md")

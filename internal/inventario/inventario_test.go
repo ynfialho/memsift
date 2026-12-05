@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -347,9 +348,7 @@ func TestSkillNomeNaoTexto(t *testing.T) {
 }
 
 func TestMontarRaizSemPermissao(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root lê qualquer arquivo")
-	}
+	pularSemPermissoes(t)
 	amb := ambienteteste.Novo(t)
 	raiz := filepath.Join(amb.Cwd, "repo")
 	escrever(t, filepath.Join(raiz, "CLAUDE.md"), "x\n")
@@ -385,9 +384,7 @@ func TestMontarOrdenaPorArquivo(t *testing.T) {
 }
 
 func TestMontarErros(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root lê qualquer arquivo")
-	}
+	pularSemPermissoes(t)
 	casos := []struct {
 		nome     string
 		preparar func(t *testing.T, cfg, raiz string) string
@@ -421,5 +418,15 @@ func TestMontarErros(t *testing.T) {
 				t.Errorf("erro = %v, quero erro citando %s", err, alvo)
 			}
 		})
+	}
+}
+
+func pularSemPermissoes(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("chmod não tira a leitura no Windows")
+	}
+	if os.Geteuid() == 0 {
+		t.Skip("root lê qualquer arquivo")
 	}
 }

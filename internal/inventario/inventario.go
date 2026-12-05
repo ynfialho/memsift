@@ -117,7 +117,7 @@ func Montar(amb ambiente.Ambiente, raiz string) (contrato.Inventario, error) {
 }
 
 func ausente(err error) bool {
-	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.ELOOP)
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) || lacoDeLink(err)
 }
 
 func caminhoReal(caminho string) string {
