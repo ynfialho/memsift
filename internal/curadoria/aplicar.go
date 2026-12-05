@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/ynfialho/memsift/internal/ambiente"
+	"github.com/ynfialho/memsift/internal/avistamentos"
 	"github.com/ynfialho/memsift/internal/contrato"
 	"github.com/ynfialho/memsift/internal/estado"
 	"github.com/ynfialho/memsift/internal/memoria"
@@ -31,6 +32,16 @@ func Aplicar(amb ambiente.Ambiente, plano contrato.Plano) (contrato.ResultadoApl
 		if err != nil {
 			return res, err
 		}
+		if d.Conceito != "" {
+			if c, err := avistamentos.Buscar(amb, d.Conceito); err != nil || c.Promovido != nil {
+				if err == nil {
+					err = fmt.Errorf("%w: %s (decisão %s)", avistamentos.ErrJaPromovido, d.Conceito, c.Promovido.Decisao)
+				}
+				res.Erros = append(res.Erros, contrato.ErroDecisao{Indice: i, Memoria: d.Memoria, Erro: err.Error()})
+				res.Indice, _ = memoria.InfoIndice(plano.DiretorioMemoria)
+				return res, err
+			}
+		}
 		linha, errExec := executar(amb, plano, d, id)
 		mudou := len(linha.Criados)+len(linha.Alterados)+len(linha.Removidos) > 0
 		registrada := false
@@ -39,6 +50,11 @@ func Aplicar(amb ambiente.Ambiente, plano contrato.Plano) (contrato.ResultadoApl
 				errExec = errors.Join(errExec, errReg)
 			} else {
 				registrada = true
+			}
+		}
+		if errExec == nil && d.Conceito != "" {
+			if _, err := avistamentos.MarcarPromovidoSemTrava(amb, d.Conceito, id, d.Nivel); err != nil {
+				errExec = fmt.Errorf("marcando conceito %s como promovido: %w", d.Conceito, err)
 			}
 		}
 		if errExec != nil {

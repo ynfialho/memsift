@@ -54,6 +54,27 @@ Para os níveis que escrevem fora do auto memory (`parte_repositorio`, `situacao
 - `conteudo`: o aprendizado reescrito para valer sozinho, sem citar a conversa em que surgiu.
 - `evidencia` (obrigatória em `situacao_parecida` e `skill`): só arquivos que você leu nesta conversa, de **repositórios diferentes**, cada item com `repo` e `memoria` (caminho absoluto) tirados de `memorias --todos`. Inclua a própria memória pendente.
 
+## Passo 2b — Registrar avistamento
+
+Faça isto para cada memória que **fica** em `repositorio` mas cuja ideia é a mesma de uma memória de outro repositório que você leu na pergunta 3. O registro deixa a ideia anotada para a skill `memoria-promover` oferecer depois. Aqui você não promove nada.
+
+1. Veja os conceitos já anotados:
+
+   ```bash
+   curador --data "${CLAUDE_PLUGIN_DATA}" avistamentos listar
+   ```
+
+2. Se um conceito tem a mesma ideia (compare o `resumo` e, se precisar, leia as `ocorrencias`), use o `id` dele. Se nenhum tem, crie um: `id` no formato de `slug` e `--resumo` com a ideia em uma frase, sem nomes de projeto, pessoa ou empresa.
+3. Registre a memória pendente e a memória parecida do outro repositório (caminho absoluto tirado de `memorias --todos`), uma chamada para cada:
+
+   ```bash
+   curador --data "${CLAUDE_PLUGIN_DATA}" avistamentos registrar --conceito <id> --memoria <caminho absoluto>
+   ```
+
+   Só na primeira chamada de um conceito novo acrescente `--resumo "<ideia em uma frase>"`; o resumo de um conceito existente não muda. Registrar de novo a mesma memória só atualiza a data.
+
+Se `avistamentos` sair com código diferente de 0, mostre o `erro` ao usuário e siga a curadoria; o avistamento não é obrigatório.
+
 ## Passo 3 — Checar conflitos
 
 Para toda decisão que escreve fora do auto memory, procure no inventário regras, skills e `CLAUDE.md` sobre o mesmo assunto:
@@ -81,7 +102,7 @@ Apresente todas as promoções juntas numa lista curta e pergunte uma vez. Para 
 - onde vai carregar (os `paths`, "em toda sessão" para `global`, ou "quando a skill for pedida");
 - evidência (os repositórios e arquivos).
 
-O usuário pode aceitar todas, recusar todas ou escolher algumas. Promoção recusada → a memória fica em `repositorio`.
+O usuário pode aceitar todas, recusar todas ou escolher algumas. Promoção recusada → a memória fica em `repositorio`; registre o avistamento dela como no passo 2b.
 
 ## Passo 5 — Aplicar
 
