@@ -61,7 +61,9 @@ func Escopos(amb ambiente.Ambiente, todos bool) (contrato.Escopos, error) {
 		if l.Tipo != contrato.RegistroDecisao || desfeitas[l.ID] {
 			continue
 		}
-		vivas = append(vivas, l)
+		if todos || l.Repo == res.Repositorio.Repo {
+			vivas = append(vivas, l)
+		}
 		if l.Destino == "" || l.Destino == l.Memoria {
 			continue
 		}

@@ -141,6 +141,8 @@ func TestCmdAplicarEntradasInvalidas(t *testing.T) {
 		{"json inválido", "{", nil},
 		{"arquivo inexistente", "", []string{"--plano", filepath.Join(t.TempDir(), "nada.json")}},
 		{"flag desconhecida", "{}", []string{"--outra"}},
+		{"campo desconhecido", `{"versao":1,"manter_originais":true}`, nil},
+		{"dados depois do objeto", `{"versao":1} {}`, nil},
 		{"plano de versão errada", `{"versao":9}`, nil},
 	}
 	for _, tc := range casos {

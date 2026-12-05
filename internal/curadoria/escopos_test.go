@@ -64,8 +64,11 @@ func TestEscopos(t *testing.T) {
 	if err != nil || len(esc.ParteRepositorio) != 0 || len(esc.Skill) != 1 {
 		t.Errorf("outro repo sem --todos: %+v, %v", esc, err)
 	}
+	if len(esc.DecisoesRecentes) != 0 {
+		t.Errorf("decisões de outro repo sem --todos: %+v", esc.DecisoesRecentes)
+	}
 	esc, err = Escopos(outro.amb, true)
-	if err != nil || len(esc.ParteRepositorio) != 1 {
+	if err != nil || len(esc.ParteRepositorio) != 1 || len(esc.DecisoesRecentes) != 2 {
 		t.Errorf("outro repo com --todos: %+v, %v", esc, err)
 	}
 }

@@ -19,7 +19,7 @@ var reSlug = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 const indicePlano = -1
 
 func Validar(amb ambiente.Ambiente, plano contrato.Plano) []contrato.ErroDecisao {
-	if msg := validarPlano(plano); msg != "" {
+	if msg := validarPlano(amb, plano); msg != "" {
 		return []contrato.ErroDecisao{{Indice: indicePlano, Erro: msg}}
 	}
 	dirReal, err := filepath.EvalSymlinks(plano.DiretorioMemoria)
@@ -37,7 +37,7 @@ func Validar(amb ambiente.Ambiente, plano contrato.Plano) []contrato.ErroDecisao
 	return erros
 }
 
-func validarPlano(plano contrato.Plano) string {
+func validarPlano(amb ambiente.Ambiente, plano contrato.Plano) string {
 	if plano.Versao != contrato.VersaoFormato {
 		return fmt.Sprintf("versao deve ser %d (veio %d)", contrato.VersaoFormato, plano.Versao)
 	}
@@ -47,7 +47,40 @@ func validarPlano(plano contrato.Plano) string {
 	if chave := memoria.ChaveRepo(plano.DiretorioMemoria); plano.Repo != chave {
 		return fmt.Sprintf("repo %q não corresponde ao diretorio_memoria (esperado %q)", plano.Repo, chave)
 	}
+	if !ehDiretorioDeMemoria(amb, plano.DiretorioMemoria) {
+		return "diretorio_memoria não é um auto memory deste usuário (esperado ConfigDir/projects/<repo>/memory)"
+	}
 	return ""
+}
+
+func resolvido(caminho string) string {
+	if r, err := filepath.EvalSymlinks(caminho); err == nil {
+		return r
+	}
+	return filepath.Clean(caminho)
+}
+
+func dentroDeProjetos(amb ambiente.Ambiente, caminho string) (repo string, ok bool) {
+	rel, err := filepath.Rel(resolvido(filepath.Join(amb.ConfigDir, "projects")), resolvido(caminho))
+	if err != nil {
+		return "", false
+	}
+	partes := strings.Split(rel, string(filepath.Separator))
+	if len(partes) < 2 || partes[0] == ".." || partes[0] == "." || partes[1] != "memory" {
+		return "", false
+	}
+	return partes[0], true
+}
+
+func ehDiretorioDeMemoria(amb ambiente.Ambiente, dir string) bool {
+	if repo, ok := dentroDeProjetos(amb, dir); ok && repo != "" {
+		rel, _ := filepath.Rel(resolvido(filepath.Join(amb.ConfigDir, "projects", repo, "memory")), resolvido(dir))
+		if rel == "." {
+			return true
+		}
+	}
+	localizado, _, err := memoria.LocalizarDiretorio(amb, amb.Cwd, "")
+	return err == nil && resolvido(localizado) == resolvido(dir)
 }
 
 func validarDecisao(amb ambiente.Ambiente, plano contrato.Plano, dirReal string, d contrato.Decisao, vistas, destinos map[string]bool) string {
@@ -94,7 +127,7 @@ func validarDecisao(amb ambiente.Ambiente, plano contrato.Plano, dirReal string,
 		return "descricao vazia; diga quando a skill deve ser usada"
 	}
 	if d.Nivel == contrato.NivelSituacaoParecida || d.Nivel == contrato.NivelSkill {
-		if msg := validarEvidencia(evidenciaDe(d)); msg != "" {
+		if msg := validarEvidencia(amb, plano, evidenciaDe(d)); msg != "" {
 			return msg
 		}
 	}
@@ -166,14 +199,20 @@ func evidenciaDe(d contrato.Decisao) []contrato.Evidencia {
 	return d.Evidencia
 }
 
-func validarEvidencia(ev []contrato.Evidencia) string {
+func validarEvidencia(amb ambiente.Ambiente, plano contrato.Plano, ev []contrato.Evidencia) string {
 	repos := map[string]bool{}
 	for _, e := range ev {
 		if strings.TrimSpace(e.Repo) == "" {
 			return "evidencia com repo vazio"
 		}
-		if info, err := os.Stat(e.Memoria); err != nil || info.IsDir() {
+		if !filepath.IsAbs(e.Memoria) {
+			return "evidencia: memoria deve ser um caminho absoluto"
+		}
+		if info, err := os.Stat(e.Memoria); err != nil || !info.Mode().IsRegular() {
 			return fmt.Sprintf("evidencia: arquivo %s não existe", e.Memoria)
+		}
+		if !evidenciaDoRepo(amb, plano, e) {
+			return fmt.Sprintf("evidencia: %s não é uma memória do repo %s", e.Memoria, e.Repo)
 		}
 		repos[e.Repo] = true
 	}
@@ -181,6 +220,23 @@ func validarEvidencia(ev []contrato.Evidencia) string {
 		return "evidencia precisa de memórias de 2 ou mais repositórios distintos"
 	}
 	return ""
+}
+
+func evidenciaDoRepo(amb ambiente.Ambiente, plano contrato.Plano, e contrato.Evidencia) bool {
+	arquivo := resolvido(e.Memoria)
+	if !strings.HasSuffix(arquivo, ".md") {
+		return false
+	}
+	if e.Repo == plano.Repo {
+		if rel, err := filepath.Rel(resolvido(plano.DiretorioMemoria), arquivo); err == nil && rel == filepath.Base(arquivo) {
+			return true
+		}
+	}
+	repo, ok := dentroDeProjetos(amb, arquivo)
+	if !ok || repo != e.Repo {
+		return false
+	}
+	return filepath.Dir(arquivo) == resolvido(filepath.Join(amb.ConfigDir, "projects", repo, "memory"))
 }
 
 func validarRaizGit(raiz string) string {

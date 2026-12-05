@@ -25,8 +25,9 @@ func Aplicar(amb ambiente.Ambiente, plano contrato.Plano) (contrato.ResultadoApl
 	}
 	defer destravar()
 
+	usados := map[string]bool{}
 	for i, d := range plano.Decisoes {
-		id, err := novoIDLivre(amb)
+		id, err := novoIDLivre(amb, usados)
 		if err != nil {
 			return res, err
 		}
@@ -52,22 +53,33 @@ func Aplicar(amb ambiente.Ambiente, plano contrato.Plano) (contrato.ResultadoApl
 		res.Aplicadas = append(res.Aplicadas, contrato.Aplicada{ID: id, Memoria: d.Memoria, Nivel: d.Nivel, Destino: linha.Destino})
 	}
 
+	falhar := func(err error) (contrato.ResultadoAplicar, error) {
+		res.Erros = append(res.Erros, contrato.ErroDecisao{Indice: indicePlano, Erro: err.Error()})
+		return res, err
+	}
 	if plano.Finalizar {
 		if err := estado.MarcarCuradoSemTrava(amb, plano.Repo, plano.DiretorioMemoria, plano.Raiz, amb.Agora().UTC()); err != nil {
-			return res, fmt.Errorf("marcando curado: %w", err)
+			return falhar(fmt.Errorf("marcando curado: %w", err))
 		}
 		if err := estado.DesenfileirarSemTrava(amb, plano.Repo); err != nil {
-			return res, fmt.Errorf("tirando da fila: %w", err)
+			return falhar(fmt.Errorf("tirando da fila: %w", err))
 		}
 	}
 	res.Indice, err = memoria.InfoIndice(plano.DiretorioMemoria)
-	return res, err
+	if err != nil {
+		return falhar(err)
+	}
+	return res, nil
 }
 
-func novoIDLivre(amb ambiente.Ambiente) (string, error) {
-	for tentativa := 0; tentativa < 20; tentativa++ {
+func novoIDLivre(amb ambiente.Ambiente, usados map[string]bool) (string, error) {
+	for tentativa := 0; tentativa < 50; tentativa++ {
 		id := estado.NovoID(amb)
+		if usados[id] {
+			continue
+		}
 		if _, err := os.Lstat(filepath.Join(amb.DataDir, "backups", id)); errors.Is(err, os.ErrNotExist) {
+			usados[id] = true
 			return id, nil
 		}
 	}

@@ -32,8 +32,13 @@ func cmdAplicar(amb ambiente.Ambiente, args []string, stdin io.Reader, stdout io
 		leitor = f
 	}
 	var plano contrato.Plano
-	if err := json.NewDecoder(leitor).Decode(&plano); err != nil {
+	dec := json.NewDecoder(leitor)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&plano); err != nil {
 		return escreverErro(stdout, fmt.Sprintf("plano inválido: %v", err), contrato.SaidaInvalida)
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return escreverErro(stdout, "plano inválido: dados depois do objeto JSON", contrato.SaidaInvalida)
 	}
 	res, err := curadoria.Aplicar(amb, plano)
 	if len(res.Aplicadas) == 0 && len(res.Erros) == 0 && err != nil {

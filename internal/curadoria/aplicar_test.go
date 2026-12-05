@@ -207,8 +207,25 @@ func TestValidacaoRecusa(t *testing.T) {
 		{nome: "descricao", nivel: contrato.NivelSkill, ajustar: func(c *cenario, d *contrato.Decisao) { d.Descricao = "" }, quer: "descricao"},
 		{nome: "evidencia de um repo só situacao", nivel: contrato.NivelSituacaoParecida, ajustar: func(c *cenario, d *contrato.Decisao) { d.Evidencia = d.Evidencia[:1] }, quer: "2 ou mais"},
 		{nome: "evidencia de um repo só skill", nivel: contrato.NivelSkill, ajustar: func(c *cenario, d *contrato.Decisao) {
-			d.Evidencia[1].Repo = d.Evidencia[0].Repo
+			d.Evidencia[1] = contrato.Evidencia{Repo: c.repo, Memoria: c.mem("testes-integracao.md")}
 		}, quer: "2 ou mais"},
+		{nome: "evidencia fora de projects", nivel: contrato.NivelSituacaoParecida, ajustar: func(c *cenario, d *contrato.Decisao) {
+			falso := filepath.Join(c.raiz, "falso.md")
+			escrever(t, falso, "x")
+			d.Evidencia[1] = contrato.Evidencia{Repo: "-outro-projeto", Memoria: falso}
+		}, quer: "não é uma memória do repo"},
+		{nome: "evidencia de repo trocado", nivel: contrato.NivelSituacaoParecida, ajustar: func(c *cenario, d *contrato.Decisao) {
+			d.Evidencia[1].Repo = "-nome-falso"
+		}, quer: "não é uma memória do repo"},
+		{nome: "evidencia relativa", nivel: contrato.NivelSituacaoParecida, ajustar: func(c *cenario, d *contrato.Decisao) {
+			d.Evidencia[1].Memoria = "nulos.md"
+		}, quer: "absoluto"},
+		{nome: "diretorio fora de projects", nivel: contrato.NivelDescartar, plano: func(c *cenario, p *contrato.Plano) {
+			fora := filepath.Join(t.TempDir(), "notas", "memory")
+			escrever(t, filepath.Join(fora, "tese.md"), "x")
+			p.DiretorioMemoria, p.Repo = fora, "notas"
+			p.Decisoes[0].Memoria = filepath.Join(fora, "tese.md")
+		}, quer: "não é um auto memory", indice: -1},
 		{nome: "evidencia arquivo inexistente", nivel: contrato.NivelSituacaoParecida, ajustar: func(c *cenario, d *contrato.Decisao) { d.Evidencia[1].Memoria = c.mem("fantasma.md") }, quer: "não existe"},
 		{nome: "confirmado situacao", nivel: contrato.NivelSituacaoParecida, ajustar: func(c *cenario, d *contrato.Decisao) { d.Confirmado = false }, quer: "confirmado"},
 		{nome: "confirmado skill", nivel: contrato.NivelSkill, ajustar: func(c *cenario, d *contrato.Decisao) { d.Confirmado = false }, quer: "confirmado"},
@@ -441,6 +458,40 @@ func TestErroDeDiscoDepoisDeEscreverRegistraAplicacaoParcial(t *testing.T) {
 		t.Fatalf("Desfazer: %v", err)
 	}
 	igual(t, antes, c.arvore())
+}
+
+func TestFalhaAoFinalizarApareceNosErros(t *testing.T) {
+	c := novoCenario(t)
+	p := c.plano(c.decisaoBase(contrato.NivelGlobal))
+	p.Finalizar = true
+	if err := os.WriteFile(filepath.Join(c.amb.DataDir, "curadoria.json"), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	res, err := Aplicar(c.amb, p)
+	if err == nil || len(res.Aplicadas) != 1 || len(res.Erros) != 1 || res.Erros[0].Indice != -1 || res.Erros[0].Erro == "" {
+		t.Errorf("resultado = %+v, %v", res, err)
+	}
+}
+
+func TestIdsDistintosSemBackup(t *testing.T) {
+	c := novoCenario(t)
+	var ds []contrato.Decisao
+	for _, nome := range []string{"perfil-usuario.md", "sqlc-generate.md", "testes-integracao.md"} {
+		ds = append(ds, contrato.Decisao{Memoria: c.mem(nome), Nivel: contrato.NivelRepositorio})
+	}
+	for i := 0; i < 30; i++ {
+		res, err := Aplicar(c.amb, c.plano(ds...))
+		if err != nil || len(res.Aplicadas) != 3 {
+			t.Fatalf("Aplicar = %+v, %v", res, err)
+		}
+		ids := map[string]bool{}
+		for _, a := range res.Aplicadas {
+			ids[a.ID] = true
+		}
+		if len(ids) != 3 {
+			t.Fatalf("ids repetidos: %+v", res.Aplicadas)
+		}
+	}
 }
 
 func TestMarcarCurado(t *testing.T) {
