@@ -114,7 +114,7 @@ func TestRegistrar(t *testing.T) {
 
 	c = registrar(t, amb, "go-sqlc-nullable", "Novo resumo", "repo-a", "/a/outra.md")
 	c = registrar(t, amb, "go-sqlc-nullable", "", "repo-b", "/b/m.md")
-	if len(c.Ocorrencias) != 3 || c.Resumo != "Novo resumo" {
+	if len(c.Ocorrencias) != 3 || c.Resumo != "Colunas anuláveis pedem sql.Null*" {
 		t.Errorf("c = %+v", c)
 	}
 	if ReposDistintos(c) != 2 {
@@ -171,6 +171,16 @@ func TestRecusar(t *testing.T) {
 	}
 	if b, err := Buscar(amb, "a"); err != nil || b.RecusadoEm == nil {
 		t.Errorf("Buscar = %+v, %v", b, err)
+	}
+	registrar(t, amb, "promovido", "r", "x", "/m.md")
+	if _, err := MarcarPromovido(amb, "promovido", "d", "global"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Recusar(amb, "promovido"); !errors.Is(err, ErrJaPromovido) {
+		t.Errorf("recusar promovido: err = %v, quero ErrJaPromovido", err)
+	}
+	if b, _ := Buscar(amb, "promovido"); b.RecusadoEm != nil {
+		t.Errorf("promovido não deveria ficar recusado: %+v", b)
 	}
 	if _, err := Recusar(amb, "nao-existe"); !errors.Is(err, ErrDesconhecido) {
 		t.Errorf("err = %v, quero ErrDesconhecido", err)
@@ -332,5 +342,56 @@ func TestCriaDataDir(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(amb.DataDir, Arquivo)); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestPromocaoDesfeitaNaoConta(t *testing.T) {
+	amb := ambienteteste.Novo(t)
+	registrar(t, amb, "a", "r", "x", "/x/m.md")
+	registrar(t, amb, "a", "", "y", "/y/m.md")
+	registrar(t, amb, "b", "r", "x", "/x/n.md")
+	registrar(t, amb, "b", "", "y", "/y/n.md")
+	for _, id := range []string{"a", "b"} {
+		if _, err := MarcarPromovido(amb, id, "dec-"+id, contrato.NivelGlobal); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := estado.AcrescentarRegistro(amb, contrato.LinhaRegistro{Tipo: contrato.RegistroDesfazer, ID: "x1", Em: ambienteteste.Agora, Alvo: "dec-a"}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Listar(amb, 2, true); err != nil || len(got) != 1 || got[0].ID != "a" || got[0].Promovido != nil {
+		t.Fatalf("pendentes = %+v, %v", got, err)
+	}
+	c, err := MarcarPromovido(amb, "a", "dec-a2", contrato.NivelSkill)
+	if err != nil || c.Promovido == nil || c.Promovido.Decisao != "dec-a2" {
+		t.Fatalf("nova promoção = %+v, %v", c, err)
+	}
+	if b, _ := Buscar(amb, "b"); b.Promovido == nil || b.Promovido.Decisao != "dec-b" {
+		t.Errorf("b deveria seguir promovido: %+v", b.Promovido)
+	}
+}
+
+func TestRegistroIlegivelComPromovido(t *testing.T) {
+	amb := ambienteteste.Novo(t)
+	registrar(t, amb, "a", "r", "x", "/m.md")
+	if _, err := MarcarPromovido(amb, "a", "d", "global"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(amb.DataDir, estado.ArquivoRegistro), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Ler(amb); err == nil {
+		t.Error("registro ilegível deveria falhar quando há conceito promovido")
+	}
+}
+
+func TestRegistroIlegivelSemPromovido(t *testing.T) {
+	amb := ambienteteste.Novo(t)
+	registrar(t, amb, "a", "r", "x", "/m.md")
+	if err := os.Mkdir(filepath.Join(amb.DataDir, estado.ArquivoRegistro), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Ler(amb); err != nil {
+		t.Errorf("sem promovido o registro não deveria ser lido: %v", err)
 	}
 }

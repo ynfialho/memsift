@@ -67,13 +67,13 @@ func TestConceitoComDoisReposPromove(t *testing.T) {
 	}
 }
 
-func TestConceitoIgnoraEvidenciaDoPlano(t *testing.T) {
+func TestConceitoComEvidenciaRecusado(t *testing.T) {
 	c := novoCenario(t)
-	c.conceito("sqlc-regenerar", contrato.Evidencia{Repo: c.repo, Memoria: c.mem("perfil-usuario.md")})
+	c.conceito("sqlc-regenerar", c.evidencia("perfil-usuario.md")...)
 	d := c.decisaoConceito(contrato.NivelSituacaoParecida, "sqlc-regenerar")
 	d.Evidencia = c.evidencia("perfil-usuario.md")
 	res, err := Aplicar(c.amb, c.plano(d))
-	if err != nil || len(res.Erros) != 1 || !strings.Contains(res.Erros[0].Erro, "2 ou mais repositórios") {
+	if err != nil || len(res.Erros) != 1 || !strings.Contains(res.Erros[0].Erro, "evidencia deve ficar vazia") {
 		t.Fatalf("Aplicar = %+v, %v", res, err)
 	}
 }
@@ -94,6 +94,18 @@ func TestConceitoRecusado(t *testing.T) {
 			c.conceito("sqlc-regenerar", contrato.Evidencia{Repo: c.repo, Memoria: c.mem("perfil-usuario.md")})
 			return c.decisaoConceito(contrato.NivelSkill, "sqlc-regenerar")
 		}, "2 ou mais repositórios"},
+		{"global com um repo", func(c *cenario) contrato.Decisao {
+			c.conceito("sqlc-regenerar", contrato.Evidencia{Repo: c.repo, Memoria: c.mem("perfil-usuario.md")})
+			return c.decisaoConceito(contrato.NivelGlobal, "sqlc-regenerar")
+		}, "2 ou mais repositórios"},
+		{"global com ocorrência apagada", func(c *cenario) contrato.Decisao {
+			ev := c.evidencia("perfil-usuario.md")
+			c.conceito("sqlc-regenerar", ev...)
+			if err := os.Remove(ev[1].Memoria); err != nil {
+				c.t.Fatal(err)
+			}
+			return c.decisaoConceito(contrato.NivelGlobal, "sqlc-regenerar")
+		}, "não existe"},
 		{"desconhecido", func(c *cenario) contrato.Decisao {
 			return c.decisaoConceito(contrato.NivelSituacaoParecida, "nao-existe")
 		}, "conceito desconhecido"},
@@ -167,7 +179,7 @@ func TestConceitoSemArquivoDeAvistamentosLegivel(t *testing.T) {
 		t.Fatal(err)
 	}
 	res, err := Aplicar(c.amb, c.plano(c.decisaoConceito(contrato.NivelGlobal, "sqlc-regenerar")))
-	if err != nil || len(res.Erros) != 1 || !strings.Contains(res.Erros[0].Erro, `conceito "sqlc-regenerar"`) {
+	if err != nil || len(res.Erros) != 1 || !strings.Contains(res.Erros[0].Erro, `lendo conceito "sqlc-regenerar"`) {
 		t.Fatalf("Aplicar = %+v, %v", res, err)
 	}
 }
@@ -213,4 +225,49 @@ func TestFalhaAoMarcarPromovidoRegistraAplicacaoParcial(t *testing.T) {
 		t.Fatalf("Desfazer: %v", err)
 	}
 	igual(t, antes, c.arvore())
+}
+
+func TestConceitoDesconhecidoMensagemUnica(t *testing.T) {
+	c := novoCenario(t)
+	res, _ := Aplicar(c.amb, c.plano(c.decisaoConceito(contrato.NivelGlobal, "foo")))
+	if len(res.Erros) != 1 || res.Erros[0].Erro != "conceito desconhecido: foo" {
+		t.Fatalf("erros = %+v", res.Erros)
+	}
+}
+
+func TestPromoverDeNovoDepoisDeDesfazer(t *testing.T) {
+	c := novoCenario(t)
+	c.conceito("sqlc-regenerar", c.evidencia("perfil-usuario.md")...)
+	res, err := Aplicar(c.amb, c.plano(c.decisaoConceito(contrato.NivelGlobal, "sqlc-regenerar")))
+	if err != nil || len(res.Aplicadas) != 1 {
+		t.Fatalf("Aplicar = %+v, %v", res, err)
+	}
+	if _, err := Desfazer(c.amb, res.Aplicadas[0].ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if pend, _ := avistamentos.Listar(c.amb, 2, true); len(pend) != 1 {
+		t.Fatalf("conceito deveria voltar a ficar pendente: %+v", pend)
+	}
+	res, err = Aplicar(c.amb, c.plano(c.decisaoConceito(contrato.NivelSkill, "sqlc-regenerar")))
+	if err != nil || len(res.Aplicadas) != 1 {
+		t.Fatalf("segunda promoção = %+v, %v", res, err)
+	}
+	if conc, _ := avistamentos.Buscar(c.amb, "sqlc-regenerar"); conc.Promovido == nil || conc.Promovido.Decisao != res.Aplicadas[0].ID {
+		t.Errorf("promovido = %+v", conc.Promovido)
+	}
+}
+
+func TestFalhaNoRegistroNaoMarcaPromovido(t *testing.T) {
+	c := novoCenario(t)
+	c.conceito("sqlc-regenerar", c.evidencia("perfil-usuario.md")...)
+	if err := os.Mkdir(filepath.Join(c.amb.DataDir, estado.ArquivoRegistro), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	res, err := Aplicar(c.amb, c.plano(c.decisaoConceito(contrato.NivelGlobal, "sqlc-regenerar")))
+	if err == nil || len(res.Aplicadas) != 0 {
+		t.Fatalf("Aplicar = %+v, %v", res, err)
+	}
+	if conc, _ := avistamentos.Buscar(c.amb, "sqlc-regenerar"); conc.Promovido != nil {
+		t.Errorf("sem registro não deveria marcar promovido: %+v", conc.Promovido)
+	}
 }

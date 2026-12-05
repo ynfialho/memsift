@@ -88,11 +88,10 @@ func avistamentosRegistrar(amb ambiente.Ambiente, args []string, stdout io.Write
 	if !ok || opcoes["--conceito"] == "" || opcoes["--memoria"] == "" {
 		return escreverErro(stdout, usoRegistrar, contrato.SaidaInvalida)
 	}
-	arq := filepath.Clean(absoluto(amb.Cwd, opcoes["--memoria"]))
-	if msg := conferirMemoria(arq); msg != "" {
+	arq, repo, msg := conferirMemoria(amb, filepath.Clean(absoluto(amb.Cwd, opcoes["--memoria"])))
+	if msg != "" {
 		return escreverErro(stdout, msg, contrato.SaidaInvalida)
 	}
-	repo := memoria.ChaveRepo(filepath.Dir(arq))
 	c, err := avistamentos.Registrar(amb, opcoes["--conceito"], opcoes["--resumo"], repo, arq)
 	if err != nil {
 		return falhaAvistamentos(stdout, err)
@@ -100,15 +99,33 @@ func avistamentosRegistrar(amb ambiente.Ambiente, args []string, stdout io.Write
 	return imprimir(stdout, c)
 }
 
-func conferirMemoria(arq string) string {
+func conferirMemoria(amb ambiente.Ambiente, arq string) (string, string, string) {
 	info, err := os.Stat(arq)
 	if err != nil || !info.Mode().IsRegular() {
-		return fmt.Sprintf("memoria %s não existe ou não é um arquivo", arq)
+		return "", "", fmt.Sprintf("memoria %s não existe ou não é um arquivo", arq)
 	}
-	if nome := filepath.Base(arq); nome == "MEMORY.md" || !strings.HasSuffix(nome, ".md") {
-		return "memoria deve ser um arquivo .md de memória, não o índice"
+	real, err := filepath.EvalSymlinks(arq)
+	if err != nil {
+		return "", "", fmt.Sprintf("memoria %s ilegível: %v", arq, err)
 	}
-	return ""
+	if nome := filepath.Base(real); nome == "MEMORY.md" || !strings.HasSuffix(nome, ".md") {
+		return "", "", "memoria deve ser um arquivo .md de memória, não o índice"
+	}
+	dir := filepath.Dir(real)
+	if projetos, err := filepath.EvalSymlinks(filepath.Join(amb.ConfigDir, "projects")); err == nil {
+		if rel, err := filepath.Rel(projetos, dir); err == nil {
+			partes := strings.Split(rel, string(filepath.Separator))
+			if len(partes) == 2 && partes[1] == "memory" && partes[0] != ".." && partes[0] != "." {
+				return real, partes[0], ""
+			}
+		}
+	}
+	if local, _, err := memoria.LocalizarDiretorio(amb, amb.Cwd, ""); err == nil {
+		if localReal, err := filepath.EvalSymlinks(local); err == nil && localReal == dir {
+			return real, memoria.ChaveRepo(local), ""
+		}
+	}
+	return "", "", "memoria deve estar num diretório de auto memory (ConfigDir/projects/<repo>/memory)"
 }
 
 func avistamentosRecusar(amb ambiente.Ambiente, args []string, stdout io.Writer) int {

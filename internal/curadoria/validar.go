@@ -132,7 +132,7 @@ func validarDecisao(amb ambiente.Ambiente, plano contrato.Plano, dirReal string,
 	if msg != "" {
 		return msg
 	}
-	if d.Nivel == contrato.NivelSituacaoParecida || d.Nivel == contrato.NivelSkill {
+	if d.Conceito != "" || d.Nivel == contrato.NivelSituacaoParecida || d.Nivel == contrato.NivelSkill {
 		if msg := validarEvidencia(amb, plano, ev); msg != "" {
 			return msg
 		}
@@ -210,13 +210,19 @@ func evidenciaDe(amb ambiente.Ambiente, d contrato.Decisao, conceitos map[string
 	default:
 		return nil, fmt.Sprintf("conceito só vale para %s, %s ou %s; deixe-o vazio", contrato.NivelSituacaoParecida, contrato.NivelSkill, contrato.NivelGlobal)
 	}
+	if len(d.Evidencia) > 0 {
+		return nil, "evidencia deve ficar vazia quando conceito vem preenchido; a evidência vem das ocorrências do conceito"
+	}
 	if conceitos[d.Conceito] {
 		return nil, "conceito aparece mais de uma vez no plano; promova cada conceito numa decisão só"
 	}
 	conceitos[d.Conceito] = true
 	c, err := avistamentos.Buscar(amb, d.Conceito)
+	if avistamentos.EhEntrada(err) {
+		return nil, err.Error()
+	}
 	if err != nil {
-		return nil, fmt.Sprintf("conceito %q: %v", d.Conceito, err)
+		return nil, fmt.Sprintf("lendo conceito %q: %v", d.Conceito, err)
 	}
 	if c.Promovido != nil {
 		return nil, fmt.Sprintf("conceito %q já foi promovido pela decisão %s", d.Conceito, c.Promovido.Decisao)

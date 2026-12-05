@@ -68,10 +68,10 @@ Faça isto para cada memória que **fica** em `repositorio` mas cuja ideia é a 
 3. Registre a memória pendente e a memória parecida do outro repositório (caminho absoluto tirado de `memorias --todos`), uma chamada para cada:
 
    ```bash
-   curador --data "${CLAUDE_PLUGIN_DATA}" avistamentos registrar --conceito <id> --memoria <caminho absoluto> --resumo "<ideia em uma frase>"
+   curador --data "${CLAUDE_PLUGIN_DATA}" avistamentos registrar --conceito <id> --memoria <caminho absoluto>
    ```
 
-   `--resumo` só é obrigatório quando o conceito é novo. Registrar de novo a mesma memória só atualiza a data.
+   Só na primeira chamada de um conceito novo acrescente `--resumo "<ideia em uma frase>"`; o resumo de um conceito existente não muda. Registrar de novo a mesma memória só atualiza a data.
 
 Se `avistamentos` sair com código diferente de 0, mostre o `erro` ao usuário e siga a curadoria; o avistamento não é obrigatório.
 

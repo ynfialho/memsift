@@ -58,12 +58,40 @@ func Ler(amb ambiente.Ambiente) (contrato.Avistamentos, error) {
 	if av.Conceitos == nil {
 		av.Conceitos = []contrato.Conceito{}
 	}
+	desfeitas, err := decisoesDesfeitas(amb, av)
+	if err != nil {
+		return contrato.Avistamentos{}, err
+	}
 	for i := range av.Conceitos {
 		if av.Conceitos[i].Ocorrencias == nil {
 			av.Conceitos[i].Ocorrencias = []contrato.Ocorrencia{}
 		}
+		if p := av.Conceitos[i].Promovido; p != nil && desfeitas[p.Decisao] {
+			av.Conceitos[i].Promovido = nil
+		}
 	}
 	return av, nil
+}
+
+func decisoesDesfeitas(amb ambiente.Ambiente, av contrato.Avistamentos) (map[string]bool, error) {
+	desfeitas := map[string]bool{}
+	algumPromovido := false
+	for _, c := range av.Conceitos {
+		algumPromovido = algumPromovido || c.Promovido != nil
+	}
+	if !algumPromovido {
+		return desfeitas, nil
+	}
+	linhas, err := estado.LerRegistro(amb)
+	if err != nil {
+		return nil, err
+	}
+	for _, l := range linhas {
+		if l.Tipo == contrato.RegistroDesfazer {
+			desfeitas[l.Alvo] = true
+		}
+	}
+	return desfeitas, nil
 }
 
 func Buscar(amb ambiente.Ambiente, id string) (contrato.Conceito, error) {
@@ -125,7 +153,7 @@ func RegistrarSemTrava(amb ambiente.Ambiente, conceito, resumo, repo, memoria st
 		if novo && resumo == "" {
 			return ErrSemResumo
 		}
-		if resumo != "" {
+		if novo {
 			c.Resumo = resumo
 		}
 		agora := amb.Agora().UTC()
@@ -149,6 +177,9 @@ func RecusarSemTrava(amb ambiente.Ambiente, id string) (contrato.Conceito, error
 		return contrato.Conceito{}, ErrIDInvalido
 	}
 	return alterar(amb, id, false, func(c *contrato.Conceito, _ bool) error {
+		if c.Promovido != nil {
+			return fmt.Errorf("%w: %s (decisão %s)", ErrJaPromovido, id, c.Promovido.Decisao)
+		}
 		agora := amb.Agora().UTC()
 		c.RecusadoEm = &agora
 		return nil

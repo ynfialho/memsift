@@ -24,7 +24,11 @@ func memoriaEm(t *testing.T, amb ambiente.Ambiente, repo, nome string) string {
 	if err := os.WriteFile(arq, []byte("---\nname: x\n---\ncorpo\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	return arq
+	real, err := filepath.EvalSymlinks(arq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return real
 }
 
 func conceitoDe(t *testing.T, amb ambiente.Ambiente, args ...string) contrato.Conceito {
@@ -128,6 +132,11 @@ func TestCmdAvistamentosErros(t *testing.T) {
 	mem := memoriaEm(t, amb, "-proj-a", "sqlc.md")
 	indice := memoriaEm(t, amb, "-proj-a", "MEMORY.md")
 	txt := memoriaEm(t, amb, "-proj-a", "nota.txt")
+	fora := filepath.Join(amb.Cwd, "notas.md")
+	if err := os.WriteFile(fora, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fundo := memoriaEm(t, amb, filepath.Join("-proj-a", "memory", "sub"), "x.md")
 	casos := []struct {
 		nome   string
 		args   []string
@@ -151,6 +160,8 @@ func TestCmdAvistamentosErros(t *testing.T) {
 		{"registrar pasta", []string{"registrar", "--conceito", "a", "--memoria", filepath.Dir(mem), "--resumo", "r"}, 2, ""},
 		{"registrar índice", []string{"registrar", "--conceito", "a", "--memoria", indice, "--resumo", "r"}, 2, ""},
 		{"registrar não md", []string{"registrar", "--conceito", "a", "--memoria", txt, "--resumo", "r"}, 2, ""},
+		{"registrar fora do auto memory", []string{"registrar", "--conceito", "a", "--memoria", fora, "--resumo", "r"}, 2, ""},
+		{"registrar em subpasta", []string{"registrar", "--conceito", "a", "--memoria", fundo, "--resumo", "r"}, 2, ""},
 		{"registrar id inválido", []string{"registrar", "--conceito", "A_B", "--memoria", mem, "--resumo", "r"}, 2, ""},
 		{"registrar novo sem resumo", []string{"registrar", "--conceito", "a", "--memoria", mem}, 2, ""},
 		{"recusar sem id", []string{"recusar"}, 2, usoRecusar},
@@ -191,5 +202,42 @@ func TestCmdAvistamentosErroDeEstado(t *testing.T) {
 		if codigo != contrato.SaidaErroEstado || erroJSON(t, saida) == "" {
 			t.Errorf("%v: código %d\n%s", args, codigo, saida)
 		}
+	}
+}
+
+func TestCmdAvistamentosDiretorioConfigurado(t *testing.T) {
+	amb := ambienteteste.Novo(t)
+	custom := filepath.Join(amb.Home, "memorias-custom")
+	if err := os.MkdirAll(custom, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	arq := filepath.Join(custom, "ideia.md")
+	if err := os.WriteFile(arq, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	outra := filepath.Join(amb.Home, "outra-pasta")
+	if err := os.MkdirAll(outra, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	foraDoConfigurado := filepath.Join(outra, "ideia.md")
+	if err := os.WriteFile(foraDoConfigurado, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if codigo, saida := rodar(t, amb, "avistamentos", "registrar", "--conceito", "a", "--memoria", arq, "--resumo", "r"); codigo != contrato.SaidaInvalida {
+		t.Fatalf("sem configuração deveria recusar: %d\n%s", codigo, saida)
+	}
+
+	cfg, _ := json.Marshal(map[string]string{"autoMemoryDirectory": custom})
+	if err := os.WriteFile(filepath.Join(amb.ConfigDir, "settings.json"), cfg, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := conceitoDe(t, amb, "registrar", "--conceito", "a", "--memoria", arq, "--resumo", "r")
+	real, _ := filepath.EvalSymlinks(arq)
+	if len(c.Ocorrencias) != 1 || c.Ocorrencias[0].Memoria != real || c.Ocorrencias[0].Repo != memoria.ChaveRepo(custom) {
+		t.Errorf("ocorrência = %+v", c.Ocorrencias)
+	}
+	if codigo, saida := rodar(t, amb, "avistamentos", "registrar", "--conceito", "a", "--memoria", foraDoConfigurado); codigo != contrato.SaidaInvalida {
+		t.Errorf("pasta não configurada deveria recusar: %d\n%s", codigo, saida)
 	}
 }
