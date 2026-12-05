@@ -26,7 +26,9 @@ func ambienteComMemoria(t *testing.T) (ambiente.Ambiente, string, string) {
 		t.Fatalf("git init: %v\n%s", err, saida)
 	}
 	amb.Cwd = raiz
-	dir, topo, _ := memoria.LocalizarDiretorio(amb, raiz, "")
+	amb.NomeProjeto = "-" + filepath.Base(raiz)
+	dir := filepath.Join(amb.ConfigDir, "projects", amb.NomeProjeto, "memory")
+	topo := raiz
 	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
 		t.Fatal(err)
 	}

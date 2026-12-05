@@ -32,9 +32,11 @@ func novoCenario(t *testing.T) *cenario {
 	raiz := t.TempDir()
 	executarGit(t, raiz, "init", "-q")
 	amb.Cwd = raiz
-	dir, topo, err := memoria.LocalizarDiretorio(amb, raiz, "")
-	if err != memoria.ErrSemMemoria {
-		t.Fatalf("LocalizarDiretorio: %v", err)
+	amb.NomeProjeto = "-" + filepath.Base(raiz)
+	dir := filepath.Join(amb.ConfigDir, "projects", amb.NomeProjeto, "memory")
+	topo, err := filepath.EvalSymlinks(raiz)
+	if err != nil {
+		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
 		t.Fatal(err)

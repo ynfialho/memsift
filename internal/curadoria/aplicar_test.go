@@ -510,6 +510,7 @@ func TestMarcarCurado(t *testing.T) {
 
 	semMemoria := novoCenario(t)
 	semMemoria.amb.Cwd = t.TempDir()
+	semMemoria.amb.NomeProjeto = ""
 	if _, err := MarcarCurado(semMemoria.amb); !EhEntrada(err) {
 		t.Errorf("sem memória: %v", err)
 	}
