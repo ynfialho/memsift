@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ynfialho/memsift/internal/ambiente"
+	"github.com/ynfialho/memsift/internal/avistamentos"
 	"github.com/ynfialho/memsift/internal/contrato"
 	"github.com/ynfialho/memsift/internal/gitutil"
 	"github.com/ynfialho/memsift/internal/memoria"
@@ -29,8 +30,9 @@ func Validar(amb ambiente.Ambiente, plano contrato.Plano) []contrato.ErroDecisao
 	erros := []contrato.ErroDecisao{}
 	vistas := map[string]bool{}
 	destinos := map[string]bool{}
+	conceitos := map[string]bool{}
 	for i, d := range plano.Decisoes {
-		if msg := validarDecisao(amb, plano, dirReal, d, vistas, destinos); msg != "" {
+		if msg := validarDecisao(amb, plano, dirReal, d, vistas, destinos, conceitos); msg != "" {
 			erros = append(erros, contrato.ErroDecisao{Indice: i, Memoria: d.Memoria, Erro: msg})
 		}
 	}
@@ -83,7 +85,7 @@ func ehDiretorioDeMemoria(amb ambiente.Ambiente, dir string) bool {
 	return err == nil && resolvido(localizado) == resolvido(dir)
 }
 
-func validarDecisao(amb ambiente.Ambiente, plano contrato.Plano, dirReal string, d contrato.Decisao, vistas, destinos map[string]bool) string {
+func validarDecisao(amb ambiente.Ambiente, plano contrato.Plano, dirReal string, d contrato.Decisao, vistas, destinos, conceitos map[string]bool) string {
 	if !nivelValido(d.Nivel) {
 		return fmt.Sprintf("nivel desconhecido %q; use um de %s", d.Nivel, strings.Join(contrato.Niveis, ", "))
 	}
@@ -126,8 +128,12 @@ func validarDecisao(amb ambiente.Ambiente, plano contrato.Plano, dirReal string,
 	if d.Nivel == contrato.NivelSkill && strings.TrimSpace(d.Descricao) == "" {
 		return "descricao vazia; diga quando a skill deve ser usada"
 	}
+	ev, msg := evidenciaDe(amb, d, conceitos)
+	if msg != "" {
+		return msg
+	}
 	if d.Nivel == contrato.NivelSituacaoParecida || d.Nivel == contrato.NivelSkill {
-		if msg := validarEvidencia(amb, plano, evidenciaDe(d)); msg != "" {
+		if msg := validarEvidencia(amb, plano, ev); msg != "" {
 			return msg
 		}
 	}
@@ -195,8 +201,31 @@ func validarMemoria(dirReal, memoriaArq string) (string, string) {
 	return real, ""
 }
 
-func evidenciaDe(d contrato.Decisao) []contrato.Evidencia {
-	return d.Evidencia
+func evidenciaDe(amb ambiente.Ambiente, d contrato.Decisao, conceitos map[string]bool) ([]contrato.Evidencia, string) {
+	if d.Conceito == "" {
+		return d.Evidencia, ""
+	}
+	switch d.Nivel {
+	case contrato.NivelSituacaoParecida, contrato.NivelSkill, contrato.NivelGlobal:
+	default:
+		return nil, fmt.Sprintf("conceito só vale para %s, %s ou %s; deixe-o vazio", contrato.NivelSituacaoParecida, contrato.NivelSkill, contrato.NivelGlobal)
+	}
+	if conceitos[d.Conceito] {
+		return nil, "conceito aparece mais de uma vez no plano; promova cada conceito numa decisão só"
+	}
+	conceitos[d.Conceito] = true
+	c, err := avistamentos.Buscar(amb, d.Conceito)
+	if err != nil {
+		return nil, fmt.Sprintf("conceito %q: %v", d.Conceito, err)
+	}
+	if c.Promovido != nil {
+		return nil, fmt.Sprintf("conceito %q já foi promovido pela decisão %s", d.Conceito, c.Promovido.Decisao)
+	}
+	ev := make([]contrato.Evidencia, 0, len(c.Ocorrencias))
+	for _, o := range c.Ocorrencias {
+		ev = append(ev, contrato.Evidencia{Repo: o.Repo, Memoria: o.Memoria})
+	}
+	return ev, ""
 }
 
 func validarEvidencia(amb ambiente.Ambiente, plano contrato.Plano, ev []contrato.Evidencia) string {

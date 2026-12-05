@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/ynfialho/memsift/internal/ambiente"
+	"github.com/ynfialho/memsift/internal/avistamentos"
 	"github.com/ynfialho/memsift/internal/contrato"
 	"github.com/ynfialho/memsift/internal/estado"
 	"github.com/ynfialho/memsift/internal/memoria"
@@ -32,6 +33,11 @@ func Aplicar(amb ambiente.Ambiente, plano contrato.Plano) (contrato.ResultadoApl
 			return res, err
 		}
 		linha, errExec := executar(amb, plano, d, id)
+		if errExec == nil && d.Conceito != "" {
+			if _, err := avistamentos.MarcarPromovidoSemTrava(amb, d.Conceito, id, d.Nivel); err != nil {
+				errExec = fmt.Errorf("marcando conceito %s como promovido: %w", d.Conceito, err)
+			}
+		}
 		mudou := len(linha.Criados)+len(linha.Alterados)+len(linha.Removidos) > 0
 		registrada := false
 		if errExec == nil || mudou {
