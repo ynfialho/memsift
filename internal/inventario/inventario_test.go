@@ -116,6 +116,7 @@ func TestMontarSemDuplicar(t *testing.T) {
 	amb.ConfigDir = filepath.Join(amb.Cwd, ".claude")
 	claude := escrever(t, filepath.Join(amb.ConfigDir, "CLAUDE.md"), "x\n")
 	regra := escrever(t, filepath.Join(amb.ConfigDir, "rules", "r.md"), "x\n")
+	escrever(t, filepath.Join(amb.ConfigDir, "rules", "sub", "aninhada.md"), "x\n")
 	skill := escrever(t, filepath.Join(amb.ConfigDir, "skills", "s", "SKILL.md"), "x\n")
 
 	inv, err := Montar(amb, amb.Cwd)
@@ -166,6 +167,112 @@ func TestMontarSegueLinks(t *testing.T) {
 	}
 }
 
+func TestMontarConfigDirPorLink(t *testing.T) {
+	amb := ambienteteste.Novo(t)
+	real := filepath.Join(amb.Cwd, ".claude")
+	escrever(t, filepath.Join(real, "CLAUDE.md"), "x\n")
+	escrever(t, filepath.Join(real, "rules", "r.md"), "x\n")
+	escrever(t, filepath.Join(real, "rules", "sub", "aninhada.md"), "x\n")
+	escrever(t, filepath.Join(real, "skills", "s", "SKILL.md"), "x\n")
+	amb.ConfigDir = filepath.Join(amb.Home, "link-config")
+	if err := os.Symlink(real, amb.ConfigDir); err != nil {
+		t.Skipf("sem symlink: %v", err)
+	}
+
+	inv, err := Montar(amb, amb.Cwd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(inv.ClaudeMD) != 1 || len(inv.Regras) != 1 || len(inv.Skills) != 1 {
+		t.Fatalf("duplicou ou tratou como projeto: %#v", inv)
+	}
+	if inv.Regras[0].Escopo != contrato.EscopoUsuario || inv.Skills[0].Escopo != contrato.EscopoUsuario {
+		t.Errorf("escopos = %q, %q", inv.Regras[0].Escopo, inv.Skills[0].Escopo)
+	}
+}
+
+func TestMontarRegrasDoProjetoPorLink(t *testing.T) {
+	amb := ambienteteste.Novo(t)
+	compartilhada := filepath.Join(amb.Home, "compartilhada")
+	escrever(t, filepath.Join(compartilhada, "a.md"), "a\n")
+	doTime := filepath.Join(amb.Home, "time")
+	escrever(t, filepath.Join(doTime, "b.md"), "b\n")
+	regras := filepath.Join(amb.Cwd, ".claude", "rules")
+	if err := os.MkdirAll(filepath.Dir(regras), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(compartilhada, regras); err != nil {
+		t.Skipf("sem symlink: %v", err)
+	}
+	links := map[string]string{
+		filepath.Join(compartilhada, "time"):    doTime,
+		filepath.Join(compartilhada, "volta"):   compartilhada,
+		filepath.Join(doTime, "de-novo"):        doTime,
+		filepath.Join(compartilhada, "laco.md"): filepath.Join(compartilhada, "laco.md"),
+		filepath.Join(compartilhada, "outro"):   filepath.Join(amb.Home, "nao-existe"),
+	}
+	for de, para := range links {
+		if err := os.Symlink(para, de); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	inv, err := Montar(amb, amb.Cwd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var arquivos []string
+	for _, r := range inv.Regras {
+		arquivos = append(arquivos, r.Arquivo)
+	}
+	quero := []string{filepath.Join(regras, "a.md"), filepath.Join(regras, "time", "b.md")}
+	if !reflect.DeepEqual(arquivos, quero) {
+		t.Errorf("regras = %v, quero %v", arquivos, quero)
+	}
+}
+
+func TestMontarRegraDoProjetoQueApontaParaDoUsuario(t *testing.T) {
+	amb := ambienteteste.Novo(t)
+	doUsuario := escrever(t, filepath.Join(amb.ConfigDir, "rules", "r.md"), "x\n")
+	link := filepath.Join(amb.Cwd, ".claude", "rules", "r.md")
+	if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(doUsuario, link); err != nil {
+		t.Skipf("sem symlink: %v", err)
+	}
+	inv, err := Montar(amb, amb.Cwd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(inv.Regras) != 1 || inv.Regras[0].Arquivo != doUsuario {
+		t.Errorf("regras = %#v, quero só %s", inv.Regras, doUsuario)
+	}
+}
+
+func TestMontarCaminhoQueNaoEPasta(t *testing.T) {
+	amb := ambienteteste.Novo(t)
+	escrever(t, filepath.Join(amb.Cwd, ".claude"), "arquivo, não pasta\n")
+	escrever(t, filepath.Join(amb.ConfigDir, "skills"), "arquivo\n")
+	escrever(t, filepath.Join(amb.ConfigDir, "rules"), "arquivo\n")
+	outro := filepath.Join(amb.Home, "outro")
+	escrever(t, filepath.Join(outro, ".claude", "rules"), "arquivo\n")
+	inv, err := Montar(amb, amb.Cwd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(inv.ClaudeMD)+len(inv.Regras)+len(inv.Skills) != 0 {
+		t.Errorf("inventário não vazio: %#v", inv)
+	}
+	inv, err = Montar(amb, outro)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(inv.ClaudeMD)+len(inv.Regras)+len(inv.Skills) != 0 {
+		t.Errorf("inventário não vazio: %#v", inv)
+	}
+}
+
 func TestSepararFrontmatter(t *testing.T) {
 	casos := []struct {
 		nome     string
@@ -209,6 +316,10 @@ func TestPaths(t *testing.T) {
 		{"string única", "**/*.go", []string{"**/*.go"}},
 		{"string com vírgulas", " a/** ,b/**,, ", []string{"a/**", "b/**"}},
 		{"string vazia", "", []string{}},
+		{"chaves na string", "src/**/*.{ts,tsx}, lib/*.{js,jsx}", []string{"src/**/*.{ts,tsx}", "lib/*.{js,jsx}"}},
+		{"chaves aninhadas", "{a,{b,c}}/*.md,d", []string{"{a,{b,c}}/*.md", "d"}},
+		{"chave fechada sem abrir", "a},b", []string{"a}", "b"}},
+		{"chave sem fechar", "a{b,c", []string{"a{b,c"}},
 		{"lista", []any{"a", " b ", "", 3, "c"}, []string{"a", "b", "c"}},
 		{"lista vazia", []any{}, []string{}},
 		{"número", 7, []string{}},

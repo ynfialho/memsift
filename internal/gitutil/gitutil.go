@@ -11,10 +11,13 @@ import (
 	"time"
 )
 
-const timeoutGit = 300 * time.Millisecond
+const (
+	timeoutRaiz    = 300 * time.Millisecond
+	timeoutExclude = 2 * time.Second
+)
 
-func git(dir string, args ...string) (string, error) {
-	ctx, cancelar := context.WithTimeout(context.Background(), timeoutGit)
+func git(timeout time.Duration, dir string, args ...string) (string, error) {
+	ctx, cancelar := context.WithTimeout(context.Background(), timeout)
 	defer cancelar()
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
 	var saida, erros bytes.Buffer
@@ -30,7 +33,7 @@ func git(dir string, args ...string) (string, error) {
 }
 
 func Raiz(cwd string) (string, bool) {
-	saida, err := git(cwd, "rev-parse", "--show-toplevel")
+	saida, err := git(timeoutRaiz, cwd, "rev-parse", "--show-toplevel")
 	if err != nil {
 		return cwd, false
 	}
@@ -42,7 +45,7 @@ func GarantirExclude(raiz, linha string) error {
 	if alvo == "" || strings.ContainsAny(alvo, "\r\n") {
 		return fmt.Errorf("linha de exclude inválida: %q", linha)
 	}
-	saida, err := git(raiz, "rev-parse", "--git-path", "info/exclude")
+	saida, err := git(timeoutExclude, raiz, "rev-parse", "--git-path", "info/exclude")
 	if err != nil {
 		return fmt.Errorf("localizando info/exclude em %s: %w", raiz, err)
 	}

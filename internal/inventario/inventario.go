@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"syscall"
 
 	"go.yaml.in/yaml/v3"
 
@@ -22,6 +23,16 @@ func Montar(amb ambiente.Ambiente, raiz string) (contrato.Inventario, error) {
 		Skills:   []contrato.SkillInventario{},
 	}
 	vistos := map[string]bool{}
+	novo := func(caminho string) bool {
+		chave := caminhoReal(caminho)
+		if vistos[chave] {
+			return false
+		}
+		vistos[chave] = true
+		return true
+	}
+	dirProjeto := filepath.Join(raiz, ".claude")
+	projetoEhUsuario := caminhoReal(dirProjeto) == caminhoReal(amb.ConfigDir)
 
 	for _, c := range []string{
 		filepath.Join(amb.ConfigDir, "CLAUDE.md"),
@@ -33,13 +44,12 @@ func Montar(amb ambiente.Ambiente, raiz string) (contrato.Inventario, error) {
 		if err != nil {
 			return inv, err
 		}
-		if ok && !vistos[c] {
-			vistos[c] = true
+		if ok && novo(c) {
 			inv.ClaudeMD = append(inv.ClaudeMD, c)
 		}
 	}
 
-	regrasUsuario, err := entradas(filepath.Join(amb.ConfigDir, "rules"), func(nome string, _ bool) string {
+	regrasUsuario, err := entradas(filepath.Join(amb.ConfigDir, "rules"), func(nome string) string {
 		if !strings.HasSuffix(nome, ".md") {
 			return ""
 		}
@@ -48,9 +58,12 @@ func Montar(amb ambiente.Ambiente, raiz string) (contrato.Inventario, error) {
 	if err != nil {
 		return inv, err
 	}
-	regrasProjeto, err := arquivosMDRecursivos(filepath.Join(raiz, ".claude", "rules"))
-	if err != nil {
-		return inv, err
+	var regrasProjeto []string
+	if !projetoEhUsuario {
+		regrasProjeto, err = arquivosMDRecursivos(filepath.Join(dirProjeto, "rules"))
+		if err != nil {
+			return inv, err
+		}
 	}
 	for _, grupo := range []struct {
 		escopo   string
@@ -61,10 +74,9 @@ func Montar(amb ambiente.Ambiente, raiz string) (contrato.Inventario, error) {
 			if err != nil {
 				return inv, err
 			}
-			if !ok || vistos[arq] {
+			if !ok || !novo(arq) {
 				continue
 			}
-			vistos[arq] = true
 			r, err := lerRegra(arq, grupo.escopo)
 			if err != nil {
 				return inv, err
@@ -76,11 +88,8 @@ func Montar(amb ambiente.Ambiente, raiz string) (contrato.Inventario, error) {
 	for _, grupo := range []struct {
 		escopo string
 		base   string
-	}{{contrato.EscopoUsuario, amb.ConfigDir}, {contrato.EscopoProjeto, filepath.Join(raiz, ".claude")}} {
-		arquivos, err := entradas(filepath.Join(grupo.base, "skills"), func(nome string, dir bool) string {
-			if !dir {
-				return ""
-			}
+	}{{contrato.EscopoUsuario, amb.ConfigDir}, {contrato.EscopoProjeto, dirProjeto}} {
+		arquivos, err := entradas(filepath.Join(grupo.base, "skills"), func(nome string) string {
 			return filepath.Join(nome, "SKILL.md")
 		})
 		if err != nil {
@@ -91,10 +100,9 @@ func Montar(amb ambiente.Ambiente, raiz string) (contrato.Inventario, error) {
 			if err != nil {
 				return inv, err
 			}
-			if !ok || vistos[arq] {
+			if !ok || !novo(arq) {
 				continue
 			}
-			vistos[arq] = true
 			s, err := lerSkill(arq, grupo.escopo)
 			if err != nil {
 				return inv, err
@@ -108,9 +116,20 @@ func Montar(amb ambiente.Ambiente, raiz string) (contrato.Inventario, error) {
 	return inv, nil
 }
 
+func ausente(err error) bool {
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.ELOOP)
+}
+
+func caminhoReal(caminho string) string {
+	if real, err := filepath.EvalSymlinks(caminho); err == nil {
+		return real
+	}
+	return filepath.Clean(caminho)
+}
+
 func ehArquivo(caminho string) (bool, error) {
 	info, err := os.Stat(caminho)
-	if errors.Is(err, fs.ErrNotExist) {
+	if ausente(err) {
 		return false, nil
 	}
 	if err != nil {
@@ -119,9 +138,9 @@ func ehArquivo(caminho string) (bool, error) {
 	return info.Mode().IsRegular(), nil
 }
 
-func entradas(dir string, escolher func(nome string, dir bool) string) ([]string, error) {
+func entradas(dir string, escolher func(nome string) string) ([]string, error) {
 	lista, err := os.ReadDir(dir)
-	if errors.Is(err, fs.ErrNotExist) {
+	if ausente(err) {
 		return nil, nil
 	}
 	if err != nil {
@@ -129,7 +148,7 @@ func entradas(dir string, escolher func(nome string, dir bool) string) ([]string
 	}
 	var arquivos []string
 	for _, e := range lista {
-		if rel := escolher(e.Name(), ehDiretorio(dir, e)); rel != "" {
+		if rel := escolher(e.Name()); rel != "" {
 			arquivos = append(arquivos, filepath.Join(dir, rel))
 		}
 	}
@@ -149,20 +168,43 @@ func ehDiretorio(dir string, e fs.DirEntry) bool {
 
 func arquivosMDRecursivos(dir string) ([]string, error) {
 	var arquivos []string
-	err := filepath.WalkDir(dir, func(caminho string, d fs.DirEntry, err error) error {
-		if err != nil {
-			if errors.Is(err, fs.ErrNotExist) {
-				return nil
-			}
-			return err
+	visitados := map[string]bool{}
+	var andar func(atual string) error
+	andar = func(atual string) error {
+		real, err := filepath.EvalSymlinks(atual)
+		if ausente(err) {
+			return nil
 		}
-		if strings.HasSuffix(d.Name(), ".md") {
-			arquivos = append(arquivos, caminho)
+		if err != nil {
+			return fmt.Errorf("resolvendo %s: %w", atual, err)
+		}
+		if visitados[real] {
+			return nil
+		}
+		visitados[real] = true
+		lista, err := os.ReadDir(atual)
+		if ausente(err) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("listando %s: %w", atual, err)
+		}
+		for _, e := range lista {
+			caminho := filepath.Join(atual, e.Name())
+			if ehDiretorio(atual, e) {
+				if err := andar(caminho); err != nil {
+					return err
+				}
+				continue
+			}
+			if strings.HasSuffix(e.Name(), ".md") {
+				arquivos = append(arquivos, caminho)
+			}
 		}
 		return nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("listando %s: %w", dir, err)
+	}
+	if err := andar(dir); err != nil {
+		return nil, err
 	}
 	return arquivos, nil
 }
@@ -238,7 +280,7 @@ func paths(v any) []string {
 	}
 	switch p := v.(type) {
 	case string:
-		for _, parte := range strings.Split(p, ",") {
+		for _, parte := range separarVirgulas(p) {
 			adicionar(parte)
 		}
 	case []any:
@@ -249,6 +291,23 @@ func paths(v any) []string {
 		}
 	}
 	return saida
+}
+
+func separarVirgulas(s string) []string {
+	var partes []string
+	profundidade, inicio := 0, 0
+	for i, r := range s {
+		switch {
+		case r == '{':
+			profundidade++
+		case r == '}' && profundidade > 0:
+			profundidade--
+		case r == ',' && profundidade == 0:
+			partes = append(partes, s[inicio:i])
+			inicio = i + 1
+		}
+	}
+	return append(partes, s[inicio:])
 }
 
 func texto(v any) string {
