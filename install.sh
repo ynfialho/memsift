@@ -36,7 +36,8 @@ detectar_arch() {
 ultima_versao() {
 	local tag
 	tag="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" |
-		sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+		sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)" ||
+		erro "não consegui descobrir a última versão; defina MEMSIFT_VERSION"
 	[ -n "$tag" ] || erro "não consegui descobrir a última versão; defina MEMSIFT_VERSION"
 	echo "$tag"
 }
@@ -44,11 +45,23 @@ ultima_versao() {
 sha256_de() {
 	if command -v sha256sum >/dev/null 2>&1; then
 		sha256sum "$1" | awk '{print $1}'
-	elif command -v shasum >/dev/null 2>&1; then
-		shasum -a 256 "$1" | awk '{print $1}'
 	else
-		erro "comando necessário não encontrado: sha256sum ou shasum"
+		shasum -a 256 "$1" | awk '{print $1}'
 	fi
+}
+
+instalar_plugin() {
+	local lista
+	lista="$(claude plugin marketplace list 2>/dev/null || true)"
+	grep -q 'memsift' <<<"$lista" ||
+		claude plugin marketplace add "$REPO" || return 1
+	claude plugin marketplace update memsift >/dev/null 2>&1 || true
+	claude plugin install memsift@memsift --scope user -y
+}
+
+comandos_plugin() {
+	printf '    claude plugin marketplace add %s\n' "$REPO"
+	printf '    claude plugin install memsift@memsift --scope user -y\n'
 }
 
 no_path() {
@@ -62,6 +75,9 @@ main() {
 	precisa curl
 	precisa tar
 	precisa awk
+	if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then
+		erro "comando necessário não encontrado: sha256sum ou shasum"
+	fi
 
 	local os arch tag versao base arquivo esperado obtido bin_dir
 	os="$(detectar_os)"
@@ -97,6 +113,7 @@ main() {
 	tar -xzf "${tmp}/${arquivo}" -C "$tmp" curador || erro "falha ao extrair ${arquivo}"
 
 	bin_dir="${MEMSIFT_BIN_DIR:-${HOME}/.local/bin}"
+	[ "$bin_dir" = "/" ] || bin_dir="${bin_dir%/}"
 	mkdir -p "$bin_dir"
 	cp "${tmp}/curador" "${bin_dir}/curador.tmp"
 	chmod 0755 "${bin_dir}/curador.tmp"
@@ -110,12 +127,13 @@ main() {
 
 	if command -v claude >/dev/null 2>&1; then
 		info "instalando o plugin no Claude Code"
-		claude plugin marketplace add "$REPO"
-		claude plugin install memsift@memsift --scope user -y
+		if ! instalar_plugin; then
+			info "atenção: não consegui instalar o plugin; rode manualmente:"
+			comandos_plugin
+		fi
 	else
 		info "Claude Code não encontrado; depois de instalá-lo, rode:"
-		printf '    claude plugin marketplace add %s\n' "$REPO"
-		printf '    claude plugin install memsift@memsift --scope user -y\n'
+		comandos_plugin
 	fi
 
 	"${bin_dir}/curador" versao

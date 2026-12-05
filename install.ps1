@@ -92,6 +92,7 @@ try {
 
     $binDir = $env:MEMSIFT_BIN_DIR
     if (-not $binDir) { $binDir = Join-Path $env:LOCALAPPDATA 'memsift\bin' }
+    $binDir = $binDir.TrimEnd('\', '/')
     New-Item -ItemType Directory -Path $binDir -Force | Out-Null
     $destino = Join-Path $binDir 'curador.exe'
     Copy-Item -Path $exe -Destination $destino -Force
@@ -107,10 +108,22 @@ try {
 
     if (Get-Command claude -ErrorAction SilentlyContinue) {
         Write-Info 'instalando o plugin no Claude Code'
-        & claude plugin marketplace add $Repo
-        if ($LASTEXITCODE -ne 0) { Stop-Memsift 'falha em claude plugin marketplace add' }
-        & claude plugin install memsift@memsift --scope user -y
-        if ($LASTEXITCODE -ne 0) { Stop-Memsift 'falha em claude plugin install' }
+        $ok = $true
+        $lista = (& claude plugin marketplace list 2>$null) -join "`n"
+        if ($lista -notmatch 'memsift') {
+            & claude plugin marketplace add $Repo
+            if ($LASTEXITCODE -ne 0) { $ok = $false }
+        }
+        if ($ok) {
+            & claude plugin marketplace update memsift *> $null
+            & claude plugin install memsift@memsift --scope user -y
+            if ($LASTEXITCODE -ne 0) { $ok = $false }
+        }
+        if (-not $ok) {
+            Write-Info 'atenção: não consegui instalar o plugin; rode manualmente:'
+            Write-Host "    claude plugin marketplace add $Repo"
+            Write-Host '    claude plugin install memsift@memsift --scope user -y'
+        }
     } else {
         Write-Info 'Claude Code não encontrado; depois de instalá-lo, rode:'
         Write-Host "    claude plugin marketplace add $Repo"
