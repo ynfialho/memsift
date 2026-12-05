@@ -36,3 +36,6 @@ go.work.sum
 # memsift
 bin/
 dist/
+CLAUDE.md
+PLANO.md
+docs/
