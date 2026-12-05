@@ -60,9 +60,11 @@ func TestConceitoComDoisReposPromove(t *testing.T) {
 			if pend, _ := avistamentos.Listar(c.amb, 2, true); len(pend) != 0 {
 				t.Errorf("promovido não deveria ficar pendente: %+v", pend)
 			}
-			if _, err := estado.Travar(c.amb, 0); err != nil {
-				t.Errorf("trava deveria ficar livre: %v", err)
+			destravar, err := estado.Travar(c.amb, 0)
+			if err != nil {
+				t.Fatalf("trava deveria ficar livre: %v", err)
 			}
+			destravar()
 		})
 	}
 }
