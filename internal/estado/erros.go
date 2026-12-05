@@ -47,9 +47,9 @@ func podarErros(caminho string) {
 	if err != nil {
 		return
 	}
-	cauda := dados[len(dados)-manterErros:]
-	if i := bytes.IndexByte(cauda, '\n'); i >= 0 {
-		cauda = cauda[i+1:]
+	cauda, ok := caudaErros(dados)
+	if !ok {
+		return
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(caminho), "."+ArquivoErros+".*.tmp")
 	if err != nil {
@@ -60,4 +60,15 @@ func podarErros(caminho string) {
 	if errEscrita != nil || errFechar != nil || os.Rename(tmp.Name(), caminho) != nil {
 		_ = os.Remove(tmp.Name())
 	}
+}
+
+func caudaErros(dados []byte) ([]byte, bool) {
+	if len(dados) <= manterErros {
+		return nil, false
+	}
+	cauda := dados[len(dados)-manterErros:]
+	if i := bytes.IndexByte(cauda, '\n'); i >= 0 {
+		cauda = cauda[i+1:]
+	}
+	return cauda, true
 }

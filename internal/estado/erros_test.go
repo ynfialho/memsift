@@ -116,3 +116,39 @@ func TestRegistrarErroTrunca(t *testing.T) {
 		})
 	}
 }
+
+func TestCaudaErros(t *testing.T) {
+	linha := strings.Repeat("x", 99) + "\n"
+	grande := []byte(strings.Repeat(linha, (manterErros/len(linha))+50))
+	casos := []struct {
+		nome  string
+		dados []byte
+		ok    bool
+	}{
+		{"vazio", nil, false},
+		{"menor que o que se mantém", []byte("a\nb\n"), false},
+		{"exatamente o que se mantém", []byte(strings.Repeat("y", manterErros)), false},
+		{"maior", grande, true},
+	}
+	semQuebra := []byte(strings.Repeat("z", manterErros+10))
+	if cauda, ok := caudaErros(semQuebra); !ok || len(cauda) != manterErros {
+		t.Errorf("sem quebra de linha na cauda: ok=%v, %d bytes; quero os últimos %d bytes", ok, len(cauda), manterErros)
+	}
+	for _, c := range casos {
+		t.Run(c.nome, func(t *testing.T) {
+			cauda, ok := caudaErros(c.dados)
+			if ok != c.ok {
+				t.Fatalf("ok = %v", ok)
+			}
+			if !ok {
+				return
+			}
+			if len(cauda) > manterErros || len(cauda) == 0 || !strings.HasPrefix(string(cauda), "x") || !strings.HasSuffix(string(c.dados), string(cauda)) {
+				t.Errorf("cauda com %d bytes começando em %q", len(cauda), cauda[:min(10, len(cauda))])
+			}
+			if len(cauda)%len(linha) != 0 {
+				t.Errorf("cauda não começa numa linha inteira: %d bytes", len(cauda))
+			}
+		})
+	}
+}

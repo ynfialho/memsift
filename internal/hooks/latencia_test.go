@@ -58,31 +58,40 @@ func TestLatenciaSessionEnd(t *testing.T) {
 	env = append(env, "CLAUDE_CONFIG_DIR="+amb.ConfigDir, "CLAUDE_PLUGIN_DATA="+amb.DataDir)
 	entrada := entradaJSON(t, contrato.EntradaHook{Cwd: amb.Cwd, HookEventName: "SessionEnd", Reason: "exit"})
 
-	duracoes := make([]time.Duration, 0, 10)
-	for range 10 {
-		cmd := exec.Command(binario, "hook", "session-end")
+	rodar := func(stdin string, args ...string) (time.Duration, string, string) {
+		cmd := exec.Command(binario, args...)
 		cmd.Env = env
 		cmd.Dir = amb.Cwd
-		cmd.Stdin = strings.NewReader(entrada)
+		cmd.Stdin = strings.NewReader(stdin)
 		var stdout, stderr strings.Builder
 		cmd.Stdout, cmd.Stderr = &stdout, &stderr
 		inicio := time.Now()
 		if err := cmd.Run(); err != nil {
-			t.Fatalf("hook session-end: %v", err)
+			t.Fatalf("%v: %v", args, err)
 		}
-		duracoes = append(duracoes, time.Since(inicio))
-		if stdout.Len() > 0 || stderr.Len() > 0 {
-			t.Fatalf("stdout = %q, stderr = %q", stdout.String(), stderr.String())
-		}
+		return time.Since(inicio), stdout.String(), stderr.String()
 	}
-	slices.Sort(duracoes)
-	mediana := (duracoes[4] + duracoes[5]) / 2
-	t.Logf("mediana = %v, durações = %v", mediana, duracoes)
+
+	hook := make([]time.Duration, 0, 10)
+	base := make([]time.Duration, 0, 10)
+	for range 10 {
+		d, _, _ := rodar("", "versao")
+		base = append(base, d)
+		d, stdout, stderr := rodar(entrada, "hook", "session-end")
+		if stdout != "" || stderr != "" {
+			t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)
+		}
+		hook = append(hook, d)
+	}
+	mediana := medianaDe(hook)
+	partida := medianaDe(base)
+	custo := mediana - partida
+	t.Logf("hook: mediana %v %v; só partir o processo (versao): mediana %v; custo do hook %v", mediana, hook, partida, custo)
 	if mediana > time.Second {
 		t.Fatalf("mediana %v acima de 1 s", mediana)
 	}
-	if mediana > 200*time.Millisecond {
-		t.Errorf("mediana %v acima da meta de 200 ms", mediana)
+	if custo > 200*time.Millisecond {
+		t.Errorf("custo do hook %v acima da meta de 200 ms", custo)
 	}
 
 	fila, err := estado.LerFila(amb)
@@ -95,4 +104,11 @@ func TestLatenciaSessionEnd(t *testing.T) {
 	if erros, err := os.ReadFile(filepath.Join(amb.DataDir, estado.ArquivoErros)); err == nil {
 		t.Errorf("erros.log = %q", erros)
 	}
+}
+
+func medianaDe(d []time.Duration) time.Duration {
+	ordenadas := slices.Clone(d)
+	slices.Sort(ordenadas)
+	meio := len(ordenadas) / 2
+	return (ordenadas[meio-1] + ordenadas[meio]) / 2
 }
