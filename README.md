@@ -7,13 +7,13 @@
 
 # memsift
 
-Plugin do Claude Code que cura o auto memory nativo.
-Lê as memórias novas de cada repositório, decide o escopo de cada aprendizado e move o arquivo para o lugar nativo certo (memória do projeto, regra, skill).
-Sem banco, servidor ou modelo próprio: o raciocínio é do Claude da sua sessão e as escritas são do executável `curador`.
+A Claude Code plugin that curates the native auto memory.
+It reads each repository's new memories, decides the scope of each learning, and moves the file to the right native location (project memory, rule, skill).
+No database, server, or model of its own: the reasoning comes from the Claude in your session, and the writes come from the `curador` executable.
 
-## Instalação
+## Installation
 
-macOS e Linux:
+macOS and Linux:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ynfialho/memsift/main/install.sh | bash
@@ -25,15 +25,15 @@ Windows (PowerShell):
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/ynfialho/memsift/main/install.ps1)))
 ```
 
-Os scripts baixam o `curador` da última release, conferem o SHA-256 com o `checksums.txt` (abortam se não bater), instalam o binário e, se o `claude` estiver no `PATH`, adicionam o marketplace e instalam o plugin.
+The scripts download `curador` from the latest release and check its SHA-256 against `checksums.txt`, aborting on a mismatch. They then install the binary and, if `claude` is on your `PATH`, add the marketplace and install the plugin.
 
-| Variável | Para quê | Padrão |
+| Variable | Purpose | Default |
 |---|---|---|
-| `MEMSIFT_VERSION` | versão a instalar (`v1.0.0` ou `1.0.0`) | última release |
-| `MEMSIFT_BIN_DIR` | pasta do binário | `~/.local/bin` (Windows: `%LOCALAPPDATA%\memsift\bin`) |
-| `MEMSIFT_BASE_URL` | de onde baixar os arquivos da release | GitHub Releases |
+| `MEMSIFT_VERSION` | version to install (`v1.0.0` or `1.0.0`) | latest release |
+| `MEMSIFT_BIN_DIR` | binary folder | `~/.local/bin` (Windows: `%LOCALAPPDATA%\memsift\bin`) |
+| `MEMSIFT_BASE_URL` | where to download the release files from | GitHub Releases |
 
-Caminho manual (precisa de Go):
+Manual install (requires Go):
 
 ```bash
 go install github.com/ynfialho/memsift/cmd/curador@latest
@@ -41,50 +41,50 @@ claude plugin marketplace add ynfialho/memsift
 claude plugin install memsift@memsift --scope user
 ```
 
-Na próxima sessão do Claude Code, rode `/memsift:curar-memoria`.
+In your next Claude Code session, run `/memsift:curar-memoria`.
 
-## Os seis níveis
+## The six levels
 
-| Nível | Quando | Para onde vai |
+| Level | When | Where it goes |
 |---|---|---|
-| Descartar | não serve mais (efêmero, errado, repetido) | sai do auto memory; fica só no backup |
-| Repositório | vale para o repositório todo (padrão) | continua no auto memory do projeto |
-| Parte do repositório | vale para alguns arquivos ou pastas | `<repo>/.claude/rules/pessoal/<slug>.md` com `paths`, fora do git via `.git/info/exclude` |
-| Situação parecida | vale em qualquer projeto com arquivos parecidos (visto em 2+ repositórios) | `~/.claude/rules/memsift-<slug>.md` com `paths` |
-| Skill | é um procedimento que se repete (visto em 2+ repositórios) | `~/.claude/skills/<slug>/SKILL.md` |
-| Global | vale sempre, em qualquer projeto | `~/.claude/rules/memsift-global-<slug>.md` |
+| Discard | no longer useful (ephemeral, wrong, duplicated) | removed from auto memory; kept only in the backup |
+| Repository | applies to the whole repository (default) | stays in the project's auto memory |
+| Part of the repository | applies to some files or folders | `<repo>/.claude/rules/pessoal/<slug>.md` with `paths`, kept out of git via `.git/info/exclude` |
+| Similar situation | applies to any project with similar files (seen in 2+ repositories) | `~/.claude/rules/memsift-<slug>.md` with `paths` |
+| Skill | a recurring procedure (seen in 2+ repositories) | `~/.claude/skills/<slug>/SKILL.md` |
+| Global | always applies, in every project | `~/.claude/rules/memsift-global-<slug>.md` |
 
-Situação parecida, skill e global saem do repositório para o seu usuário: o memsift só aplica com a sua confirmação.
+Similar situation, skill, and global move a learning from the repository to your user scope, so memsift applies them only with your confirmation.
 
-## Comandos
+## Commands
 
-| Comando | O que faz |
+| Command | What it does |
 |---|---|
-| `/memsift:curar-memoria` | cura as memórias novas do repositório atual |
-| `/memsift:memoria-escopos` | lista o que foi curado, onde está, e desfaz decisões |
-| `/memsift:memoria-promover` | promove ideias que apareceram em vários repositórios |
+| `/memsift:curar-memoria` | curates the new memories of the current repository |
+| `/memsift:memoria-escopos` | lists what was curated and where it lives, and undoes decisions |
+| `/memsift:memoria-promover` | promotes ideas that showed up in several repositories |
 
-As skills só rodam quando você pede. Ao abrir uma sessão, o plugin avisa quando há memórias esperando curadoria.
+The skills run only when you ask. When a session starts, the plugin tells you if memories are waiting to be curated.
 
-## O que fica onde
+## What lives where
 
-- Memórias e regras curadas: nos locais nativos do Claude Code da tabela acima.
-- Estado do plugin (fila, registro de decisões, backups para desfazer): `~/.claude/plugins/data/<id>/`.
-- Executável: `~/.local/bin/curador` (Windows: `%LOCALAPPDATA%\memsift\bin\curador.exe`).
+- Curated memories and rules: in the native Claude Code locations from the table above.
+- Plugin state (queue, decision log, backups for undo): `~/.claude/plugins/data/<id>/`.
+- Executable: `~/.local/bin/curador` (Windows: `%LOCALAPPDATA%\memsift\bin\curador.exe`).
 
-## Desinstalação
+## Uninstall
 
 ```bash
 claude plugin uninstall memsift
 rm ~/.local/bin/curador
 ```
 
-As memórias, regras e skills curadas ficam onde estão. O estado do plugin (registro e backups) é apagado, a menos que você use `claude plugin uninstall memsift --keep-data`.
+Curated memories, rules, and skills stay where they are. The plugin state (log and backups) is deleted unless you use `claude plugin uninstall memsift --keep-data`.
 
-## Privacidade
+## Privacy
 
-Tudo roda localmente. O memsift não envia nada para a rede: o `curador` só lê e grava arquivos na sua máquina, e a curadoria acontece na sua própria sessão do Claude Code. Antes de escrever fora do auto memory, o `curador` procura segredos no texto e recusa a escrita se achar.
+Everything runs locally. memsift sends nothing over the network: `curador` only reads and writes files on your machine, and curation happens in your own Claude Code session. Before writing outside the auto memory, `curador` scans the text for secrets and refuses the write if it finds any.
 
-## Licença
+## License
 
 MIT
