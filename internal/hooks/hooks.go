@@ -180,7 +180,7 @@ func Aviso(pendentes int) string {
 	if pendentes == 1 {
 		quantas = "há 1 memória nova"
 	}
-	return "memsift: " + quantas + " para curar neste repositório. Quando for conveniente, sugira ao usuário rodar /memsift:curar-memoria."
+	return "memsift: " + quantas + " para curar neste repositório. Quando for conveniente, sugira ao usuário rodar /memsift:curate."
 }
 
 func naFila(fila contrato.Fila, repo string) bool {

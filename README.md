@@ -41,7 +41,7 @@ claude plugin marketplace add ynfialho/memsift
 claude plugin install memsift@memsift --scope user
 ```
 
-In your next Claude Code session, run `/memsift:curar-memoria`.
+In your next Claude Code session, run `/memsift:curate`.
 
 ## The six levels
 
@@ -60,9 +60,9 @@ Similar situation, skill, and global move a learning from the repository to your
 
 | Command | What it does |
 |---|---|
-| `/memsift:curar-memoria` | curates the new memories of the current repository |
-| `/memsift:memoria-escopos` | lists what was curated and where it lives, and undoes decisions |
-| `/memsift:memoria-promover` | promotes ideas that showed up in several repositories |
+| `/memsift:curate` | curates the new memories of the current repository |
+| `/memsift:scopes` | lists what was curated and where it lives, and undoes decisions |
+| `/memsift:promote` | promotes ideas that showed up in several repositories |
 
 The skills run only when you ask. When a session starts, the plugin tells you if memories are waiting to be curated.
 

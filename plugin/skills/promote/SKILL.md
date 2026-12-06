@@ -1,5 +1,5 @@
 ---
-name: memoria-promover
+name: promote
 description: Oferece para generalizar as ideias que o memsift viu em dois ou mais repositórios, transformando cada uma em regra de situação parecida, skill pessoal ou regra global, sempre com a confirmação do usuário. Use quando o usuário quiser promover aprendizados repetidos entre projetos.
 disable-model-invocation: true
 allowed-tools: Bash(curador *) Read Grep Glob
@@ -117,7 +117,7 @@ Mostre uma tabela curta:
 | Conceito | Decisão | Destino |
 |---|---|---|
 
-Use "recusado" ou "pulado" quando não houve promoção. Termine com a frase: "para desfazer: /memsift:memoria-escopos".
+Use "recusado" ou "pulado" quando não houve promoção. Termine com a frase: "para desfazer: /memsift:scopes".
 
 ## Regras fixas
 
