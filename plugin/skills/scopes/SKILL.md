@@ -11,7 +11,7 @@ allowed-tools: Bash(curador *) Read Grep Glob
 
 You show what memsift has curated and carry out what the user asks, always through `curador`. Never use Write, Edit or shell commands to create, change or delete memories, rules, skills, `MEMORY.md` or `CLAUDE.md`. Every `curador` call takes `--data "${CLAUDE_PLUGIN_DATA}"`, no exceptions, including with `--todos` and `--forcar`.
 
-Talk to the user in English throughout this skill. The `curador` commands, JSON field names and level values are fixed identifiers: use them as they are in commands and plans. When you show a level to the user, use its English label: `descartar` → discard, `repositorio` → repository, `parte_repositorio` → part of the repository, `situacao_parecida` → similar situation, `skill` → skill, `global` → global.
+Talk to the user in English throughout this skill. `curador` writes its `erro` messages in Portuguese: the cases below quote them literally so you can match them; translate them when you show them to the user. The `curador` commands, JSON field names and level values are fixed identifiers: use them as they are in commands and plans. When you show a level to the user, use its English label: `descartar` → discard, `repositorio` → repository, `parte_repositorio` → part of the repository, `situacao_parecida` → similar situation, `skill` → skill, `global` → global.
 
 ## Step 1 — Collect
 
@@ -50,10 +50,10 @@ curador --data "${CLAUDE_PLUGIN_DATA}" desfazer <full id>
 ```
 
 - Exit code 0: show `restaurados` and `apagados`.
-- Exit code 2 saying the file was changed after it was created: a file created by the decision was edited afterwards. Show which one and warn that forcing discards those edits.
-- Exit code 2 saying the file was recreated after it was removed: a file with the same name came back to the auto memory after the decision. Show which one and warn that forcing **overwrites that new file** with the old version from the backup.
+- Exit code 2 with an `erro` containing "foi alterado depois de criado" (the file was changed after it was created): a file created by the decision was edited afterwards. Show which one and warn that forcing discards those edits.
+- Exit code 2 with an `erro` containing "foi recriado depois de removido" (the file was recreated after it was removed): a file with the same name came back to the auto memory after the decision. Show which one and warn that forcing **overwrites that new file** with the old version from the backup.
 - In both cases above, run `curador --data "${CLAUDE_PLUGIN_DATA}" desfazer <full id> --forcar` only after a new yes from the user.
-- Exit code 2 saying the decision was already undone or is not in the log: show the `erro` and do nothing else.
+- Exit code 2 with an `erro` containing "já foi desfeita" (already undone) or "não encontrada no registro" (not in the log): show the `erro` and do nothing else.
 - Any other code: show the `erro` and stop.
 
 ## Move to another level

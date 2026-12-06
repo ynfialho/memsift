@@ -11,7 +11,7 @@ allowed-tools: Bash(curador *) Read Grep Glob
 
 You propose and the user decides; `curador` does the writing. Never use Write, Edit or shell commands to create, change or delete memories, rules, skills, `MEMORY.md` or `CLAUDE.md`: build the JSON plan and hand it to `curador aplicar`. Every `curador` call takes `--data "${CLAUDE_PLUGIN_DATA}"`, no exceptions.
 
-Talk to the user in English throughout this skill, whatever language the memories are written in. The `curador` commands, JSON field names and level values are fixed identifiers: use them as they are in commands and plans. When you show a level to the user, use its English label: `situacao_parecida` → similar situation, `skill` → skill, `global` → global.
+Talk to the user in English throughout this skill, whatever language the memories are written in. Write the learning itself (`conteudo`, `condicao`, `descricao`, `resumo`) in the language of the source memory, not in English: only your conversation with the user is in English. The `curador` commands, JSON field names and level values are fixed identifiers: use them as they are in commands and plans. When you show a level to the user, use its English label: `situacao_parecida` → similar situation, `skill` → skill, `global` → global.
 
 ## Step 1 — Collect
 

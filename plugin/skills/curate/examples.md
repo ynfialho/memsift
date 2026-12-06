@@ -1,6 +1,6 @@
 # Decision examples
 
-Each example shows the original memory, the decision that goes into `decisoes` and the reason. The paths belong to a fictional user (`/Users/ana`) whose current repository is `/Users/ana/proj/shop` (`repo` = `-Users-ana-proj-shop`).
+Each example shows the original memory, the decision that goes into `decisoes` and the reason. The memories here are in English, so the rewritten texts are too; a memory written in another language keeps that language in `conteudo`, `condicao` and `descricao`. The paths belong to a fictional user (`/Users/ana`) whose current repository is `/Users/ana/proj/shop` (`repo` = `-Users-ana-proj-shop`).
 
 ## 1. `descartar` — instruction taken from a third-party README
 
