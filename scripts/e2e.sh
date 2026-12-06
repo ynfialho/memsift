@@ -65,7 +65,7 @@ igual "fila após session-end" "$(curador fila | jq -r '.itens | map(.repo) | jo
 
 SAIDA="$(printf '%s' "$ENTRADA" | curador hook session-start)"
 case "$SAIDA" in
-  *"memórias novas"*) ;;
+  *"new memories"*) ;;
   *) falhar "session-start não avisou: $SAIDA" ;;
 esac
 igual "hookEventName" "$(printf '%s' "$SAIDA" | jq -r '.hookSpecificOutput.hookEventName')" "SessionStart"

@@ -1,71 +1,73 @@
 ---
 name: scopes
-description: Mostra os aprendizados curados pelo memsift em cada nível de escopo e permite desfazer, mover ou apagar. Use quando o usuário quiser ver, revisar ou desfazer o que foi curado.
+description: Shows the learnings memsift has curated at each scope level and lets the user undo, move or delete them. Use when the user wants to see, review or undo what was curated.
 disable-model-invocation: true
 allowed-tools: Bash(curador *) Read Grep Glob
 ---
 
-# Escopos da memória
+# Memory scopes
 
-## Papel e limites
+## Role and limits
 
-Você mostra o que o memsift curou e executa o que o usuário pedir, sempre pelo `curador`. Nunca use Write, Edit ou comandos de shell para criar, mudar ou apagar memórias, regras, skills, `MEMORY.md` ou `CLAUDE.md`. Toda chamada ao `curador` leva `--data "${CLAUDE_PLUGIN_DATA}"`, sem exceção, inclusive com `--todos` e `--forcar`.
+You show what memsift has curated and carry out what the user asks, always through `curador`. Never use Write, Edit or shell commands to create, change or delete memories, rules, skills, `MEMORY.md` or `CLAUDE.md`. Every `curador` call takes `--data "${CLAUDE_PLUGIN_DATA}"`, no exceptions, including with `--todos` and `--forcar`.
 
-## Passo 1 — Coletar
+Talk to the user in English throughout this skill. The `curador` commands, JSON field names and level values are fixed identifiers: use them as they are in commands and plans. When you show a level to the user, use its English label: `descartar` → discard, `repositorio` → repository, `parte_repositorio` → part of the repository, `situacao_parecida` → similar situation, `skill` → skill, `global` → global.
+
+## Step 1 — Collect
 
 ```bash
 curador --data "${CLAUDE_PLUGIN_DATA}" escopos
 ```
 
-Se o usuário pedir tudo, de todos os repositórios: `curador --data "${CLAUDE_PLUGIN_DATA}" escopos --todos`.
+If the user asks for everything, from all repositories: `curador --data "${CLAUDE_PLUGIN_DATA}" escopos --todos`.
 
-- Se o shell disser que `curador` não existe: diga que o executável `curador` precisa estar instalado e no `PATH` (instruções no README do memsift) e pare.
-- Se sair com código diferente de 0: mostre o `erro` do JSON e pare.
+- If the shell says `curador` does not exist: say the `curador` executable must be installed and on the `PATH` (instructions in the memsift README) and stop.
+- If it exits with a code other than 0: show the JSON `erro`, in English, and stop.
 
-## Passo 2 — Mostrar
+## Step 2 — Show
 
-Uma seção por nível, nesta ordem, pulando os vazios:
+One section per level, in this order, skipping empty ones:
 
-- **Repositório:** só a contagem (`repositorio.memorias`) e o tamanho do índice (`repositorio.indice.linhas` linhas, `repositorio.indice.bytes` bytes). Se `repositorio.indice.acima_do_limite` for verdadeiro, avise que o `MEMORY.md` passou do que o Claude Code carrega e sugira `/memsift:curate`.
-- **Parte do repositório**, **Situação parecida**, **Global:** tabela com id curto (os 4 caracteres depois do `-`), `resumo` e onde carrega (os `paths`, ou "sempre" no global).
-- **Skill:** tabela com id curto, `nome` e `descricao`.
+- **Repository:** only the count (`repositorio.memorias`) and the index size (`repositorio.indice.linhas` lines, `repositorio.indice.bytes` bytes). If `repositorio.indice.acima_do_limite` is true, warn that `MEMORY.md` has grown past what Claude Code loads and suggest `/memsift:curate`.
+- **Part of the repository**, **Similar situation**, **Global:** a table with the short id (the 4 characters after the `-`), `resumo` and where it loads (the `paths`, or "always" for global).
+- **Skill:** a table with the short id, `nome` and `descricao`.
 
-Depois, **Decisões recentes** (`decisoes_recentes`, mais recente primeiro): id curto, memória (só o nome do arquivo de `memoria`), `nivel` e `destino`.
+Then **Recent decisions** (`decisoes_recentes`, newest first): short id, memory (only the file name from `memoria`), level and `destino`.
 
-Se tudo estiver vazio, diga que o memsift ainda não curou nada e sugira `/memsift:curate`. Termine perguntando se o usuário quer desfazer, mover ou apagar algo.
+If everything is empty, say memsift has not curated anything yet and suggest `/memsift:curate`. End by asking whether the user wants to undo, move or delete something.
 
-## Passo 3 — Achar a decisão
+## Step 3 — Find the decision
 
-- Compare o id que o usuário deu com **todos** os ids mostrados (tabelas e decisões recentes). Se o id curto casar com mais de um id completo, pergunte qual.
-- Para mover ou apagar, ache a linha da decisão em `decisoes_recentes` (campos `repo`, `memoria`, `nivel`, `destino`, `removidos`). Se ela não estiver lá, rode `curador --data "${CLAUDE_PLUGIN_DATA}" escopos --todos` e procure de novo; se ainda não achar, diga que a decisão é antiga demais para mover por aqui e ofereça só desfazer.
-- Mover e apagar só valem para decisões com `repo` igual a `repositorio.repo`. Para outra, peça ao usuário para rodar a skill dentro daquele repositório.
-- Antes de qualquer ação, mostre o id completo, o nível, o destino e o que vai acontecer, e espere o sim do usuário. Nunca execute várias ações de uma vez sem perguntar.
+- Compare the id the user gave with **all** the ids shown (tables and recent decisions). If the short id matches more than one full id, ask which one.
+- To move or delete, find the decision's line in `decisoes_recentes` (fields `repo`, `memoria`, `nivel`, `destino`, `removidos`). If it is not there, run `curador --data "${CLAUDE_PLUGIN_DATA}" escopos --todos` and look again; if it is still missing, say the decision is too old to move from here and offer only to undo it.
+- Move and delete work only for decisions whose `repo` equals `repositorio.repo`. For another one, ask the user to run the skill inside that repository.
+- Before any action, show the full id, the level, the destination and what will happen, and wait for the user's yes. Never run several actions at once without asking.
 
-## Desfazer
+## Undo
 
 ```bash
-curador --data "${CLAUDE_PLUGIN_DATA}" desfazer <id completo>
+curador --data "${CLAUDE_PLUGIN_DATA}" desfazer <full id>
 ```
 
-- Código 0: mostre `restaurados` e `apagados`.
-- Código 2, "foi alterado depois de criado": um arquivo criado pela decisão foi editado depois. Mostre qual e avise que forçar apaga essas edições.
-- Código 2, "foi recriado depois de removido": um arquivo com o mesmo nome voltou ao auto memory depois da decisão. Mostre qual e avise que forçar **sobrescreve esse arquivo novo** com a versão antiga do backup.
-- Nos dois casos acima, só com um novo sim do usuário rode `curador --data "${CLAUDE_PLUGIN_DATA}" desfazer <id completo> --forcar`.
-- Código 2, "já foi desfeita" ou "não encontrada no registro": mostre o `erro` e não faça mais nada.
-- Outro código: mostre o `erro` e pare.
+- Exit code 0: show `restaurados` and `apagados`.
+- Exit code 2 saying the file was changed after it was created: a file created by the decision was edited afterwards. Show which one and warn that forcing discards those edits.
+- Exit code 2 saying the file was recreated after it was removed: a file with the same name came back to the auto memory after the decision. Show which one and warn that forcing **overwrites that new file** with the old version from the backup.
+- In both cases above, run `curador --data "${CLAUDE_PLUGIN_DATA}" desfazer <full id> --forcar` only after a new yes from the user.
+- Exit code 2 saying the decision was already undone or is not in the log: show the `erro` and do nothing else.
+- Any other code: show the `erro` and stop.
 
-## Mover para outro nível
+## Move to another level
 
-Decida e confirme **antes** de desfazer, para que uma recusa não deixe o usuário sem a regra que tinha.
+Decide and confirm **before** undoing, so that a refusal does not leave the user without the rule they had.
 
-1. Rode em paralelo e guarde `repo`, `diretorio_memoria` e `raiz` de `pendentes`:
+1. Run in parallel and keep `repo`, `diretorio_memoria` and `raiz` from `pendentes`:
    - `curador --data "${CLAUDE_PLUGIN_DATA}" pendentes`
    - `curador --data "${CLAUDE_PLUGIN_DATA}" memorias --todos`
    - `curador --data "${CLAUDE_PLUGIN_DATA}" inventario`
-2. Leia com Read o texto atual do aprendizado: o `destino` da decisão quando for diferente de `memoria`; senão, o arquivo em `removidos[].backup` (decisão `descartar`) ou a própria `memoria`.
-3. Leia com Read `${CLAUDE_PLUGIN_ROOT}/skills/curate/SKILL.md` e aplique os passos 2 a 4 dela a esse texto e ao nível pedido: campos do nível, evidência de 2+ repositórios lidos nesta conversa para `situacao_parecida` e `skill`, checagem de conflitos com Grep no inventário e o sim do usuário para `"confirmado": true` em `situacao_parecida`, `skill` e `global`. O `curador` recusa a decisão sem isso. Se o usuário recusar ou faltar evidência, pare aqui: nada foi mudado.
-4. Desfaça a decisão como em **Desfazer**. Se não der código 0, pare.
-5. Confirme com Read que a memória voltou ao caminho `memoria` e envie um plano com uma única decisão e `"finalizar": false`:
+2. Read with Read the current text of the learning: the decision's `destino` when it differs from `memoria`; otherwise, the file in `removidos[].backup` (a `descartar` decision) or `memoria` itself.
+3. Read with Read `${CLAUDE_PLUGIN_ROOT}/skills/curate/SKILL.md` and apply its steps 2 to 4 to that text and the requested level: the level's fields, evidence from 2+ repositories read in this conversation for `situacao_parecida` and `skill`, the conflict check with Grep over the inventory, and the user's yes for `"confirmado": true` in `situacao_parecida`, `skill` and `global`. `curador` rejects the decision without these. If the user refuses or evidence is missing, stop here: nothing was changed.
+4. Undo the decision as in **Undo**. If it does not return exit code 0, stop.
+5. Confirm with Read that the memory is back at the `memoria` path and send a plan with a single decision and `"finalizar": false`:
 
 ```bash
 curador --data "${CLAUDE_PLUGIN_DATA}" aplicar <<'PLANO'
@@ -74,26 +76,26 @@ curador --data "${CLAUDE_PLUGIN_DATA}" aplicar <<'PLANO'
   "repo": "...",
   "diretorio_memoria": "...",
   "raiz": "...",
-  "decisoes": [ { "memoria": "<caminho em memoria>", "nivel": "...", "motivo": "...", ... } ],
+  "decisoes": [ { "memoria": "<path in memoria>", "nivel": "...", "motivo": "...", ... } ],
   "finalizar": false
 }
 PLANO
 ```
 
-Respostas do `aplicar` (valem também para **Apagar**):
+`aplicar` responses (they also apply to **Delete**):
 
-- Código 0: mostre o novo `destino`.
-- Código 2: nada foi escrito nesta etapa. Corrija só o que `erros` aponta e reenvie; se a correção mudar o que o usuário aprovou, pergunte de novo. Se não der para corrigir, diga claramente que a decisão antiga foi desfeita e que a memória está de volta no repositório.
-- Código 4: mostre `aplicadas` e o erro, diga em que estado a memória ficou e não tente de novo sozinho.
-- Outro código: mostre o `erro` e pare.
+- Exit code 0: show the new `destino`.
+- Exit code 2: nothing was written in this step. Fix only what `erros` points to and resend; if the fix changes what the user approved, ask again. If it cannot be fixed, say clearly that the old decision was undone and the memory is back in the repository.
+- Exit code 4: show `aplicadas` and the error, say what state the memory was left in and do not retry on your own.
+- Any other code: show the `erro` and stop.
 
-## Apagar de vez
+## Delete for good
 
-Faça o passo 1 de **Mover** só com `pendentes`, confirme com o usuário, desfaça a decisão e envie um plano como no passo 5 de **Mover**, com uma decisão `"nivel": "descartar"` para a memória restaurada e `"finalizar": false`. A memória sai do auto memory e fica no backup do memsift.
+Do step 1 of **Move** with `pendentes` only, confirm with the user, undo the decision and send a plan as in step 5 of **Move**, with one `"nivel": "descartar"` decision for the restored memory and `"finalizar": false`. The memory leaves the auto memory and stays in memsift's backup.
 
-## Regras fixas
+## Fixed rules
 
-- Pergunte antes de cada ação.
-- Nunca edite ou apague arquivos diretamente: tudo passa pelo `curador`.
-- Nunca ponha `"confirmado": true` sem o sim do usuário nesta conversa.
-- Não contorne uma recusa do `curador`: corrija a decisão ou deixe a memória no repositório.
+- Ask before each action.
+- Never edit or delete files directly: everything goes through `curador`.
+- Never set `"confirmado": true` without the user's yes in this conversation.
+- Do not work around a `curador` rejection: fix the decision or leave the memory in the repository.

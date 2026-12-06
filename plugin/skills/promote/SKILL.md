@@ -1,19 +1,21 @@
 ---
 name: promote
-description: Oferece para generalizar as ideias que o memsift viu em dois ou mais repositórios, transformando cada uma em regra de situação parecida, skill pessoal ou regra global, sempre com a confirmação do usuário. Use quando o usuário quiser promover aprendizados repetidos entre projetos.
+description: Offers to generalize the ideas memsift has seen in two or more repositories, turning each one into a similar-situation rule, a personal skill or a global rule, always with the user's confirmation. Use when the user wants to promote learnings repeated across projects.
 disable-model-invocation: true
 allowed-tools: Bash(curador *) Read Grep Glob
 ---
 
-# Promover memórias
+# Promote memories
 
-## Papel e limites
+## Role and limits
 
-Você propõe e o usuário decide; o `curador` é quem escreve. Nunca use Write, Edit ou comandos de shell para criar, mudar ou apagar memórias, regras, skills, `MEMORY.md` ou `CLAUDE.md`: monte o plano JSON e entregue ao `curador aplicar`. Toda chamada ao `curador` leva `--data "${CLAUDE_PLUGIN_DATA}"`, sem exceção.
+You propose and the user decides; `curador` does the writing. Never use Write, Edit or shell commands to create, change or delete memories, rules, skills, `MEMORY.md` or `CLAUDE.md`: build the JSON plan and hand it to `curador aplicar`. Every `curador` call takes `--data "${CLAUDE_PLUGIN_DATA}"`, no exceptions.
 
-## Passo 1 — Coletar
+Talk to the user in English throughout this skill, whatever language the memories are written in. The `curador` commands, JSON field names and level values are fixed identifiers: use them as they are in commands and plans. When you show a level to the user, use its English label: `situacao_parecida` → similar situation, `skill` → skill, `global` → global.
 
-Rode os três comandos em paralelo:
+## Step 1 — Collect
+
+Run the three commands in parallel:
 
 ```bash
 curador --data "${CLAUDE_PLUGIN_DATA}" avistamentos listar --min-repos 2 --pendentes
@@ -25,59 +27,59 @@ curador --data "${CLAUDE_PLUGIN_DATA}" inventario
 curador --data "${CLAUDE_PLUGIN_DATA}" pendentes
 ```
 
-- Se o shell disser que `curador` não existe: diga ao usuário que o executável `curador` precisa estar instalado e no `PATH` (instruções no README do memsift) e pare.
-- Se `avistamentos` ou `inventario` sair com código diferente de 0: mostre o `erro` do JSON e pare.
-- Se `conceitos` vier vazio: diga que não há ideias vistas em dois ou mais repositórios esperando decisão e pare.
-- De `pendentes` guarde só `repo`, `diretorio_memoria` e `raiz` do repositório atual. Se ele falhar, siga sem repositório atual.
+- If the shell says `curador` does not exist: tell the user the `curador` executable must be installed and on the `PATH` (instructions in the memsift README) and stop.
+- If `avistamentos` or `inventario` exits with a code other than 0: show the JSON `erro`, in English, and stop.
+- If `conceitos` is empty: say there are no ideas seen in two or more repositories waiting for a decision and stop.
+- From `pendentes` keep only `repo`, `diretorio_memoria` and `raiz` of the current repository. If it fails, go on without a current repository.
 
-## Passo 2 — Propor cada conceito
+## Step 2 — Propose each concept
 
-Para cada conceito, leia com Read o arquivo de cada `ocorrencias[].memoria` que ainda existir. Uma ocorrência cujo arquivo sumiu não conta; se sobrarem menos de dois repositórios distintos, pule o conceito e diga por quê.
+For each concept, read with Read the file of each `ocorrencias[].memoria` that still exists. A sighting whose file is gone does not count; if fewer than two distinct repositories remain, skip the concept and say why.
 
-Escolha o nível, nesta ordem:
+Choose the level, in this order:
 
-1. **É um procedimento de vários passos?** Sim → `skill`, com `descricao` dizendo quando usar.
-2. **Vale para qualquer projeto?** Sim → `global`.
-3. Senão → `situacao_parecida`, com a `condicao` explícita ("em projetos Go com sqlc") e `paths` genéricos que identificam essa situação (`**/*.go`, `**/sqlc.yaml`). Nunca caminhos absolutos nem nomes de projeto.
+1. **Is it a multi-step procedure?** Yes → `skill`, with a `descricao` saying when to use it.
+2. **Does it apply to any project?** Yes → `global`.
+3. Otherwise → `situacao_parecida`, with an explicit `condicao` ("in Go projects with sqlc") and generic `paths` that identify that situation (`**/*.go`, `**/sqlc.yaml`). Never absolute paths or project names.
 
-Escreva o texto final (`conteudo`) reunindo o que as ocorrências dizem, para valer sozinho, com a condição explícita no próprio texto, sem citar projetos nem a conversa em que surgiu. Use o `id` do conceito como `slug`.
+Write the final text (`conteudo`) gathering what the sightings say, so it stands on its own, with the condition stated in the text itself, without mentioning projects or the conversation where it came up. Use the concept's `id` as the `slug`.
 
-## Passo 3 — Checar conflitos
+## Step 3 — Check for conflicts
 
-Escolha 2 ou 3 termos característicos do conceito e rode Grep sobre os arquivos de `claude_md`, `regras[].arquivo` e `skills[].arquivo` do inventário. Leia com Read os trechos que casarem. Se uma instrução existente diz o contrário ou quase o mesmo, mostre os dois textos na pergunta do passo 4 e recomende pular ou recusar. Nunca escreva por cima de uma instrução existente.
+Pick 2 or 3 distinctive terms of the concept and run Grep over the files in `claude_md`, `regras[].arquivo` and `skills[].arquivo` from the inventory. Read the matching parts with Read. If an existing instruction says the opposite or almost the same thing, show both texts in the step 4 question and recommend skipping or rejecting. Never write over an existing instruction.
 
-## Passo 4 — Perguntar, um conceito por vez
+## Step 4 — Ask, one concept at a time
 
-Para cada conceito mostre:
+For each concept show:
 
-- o `resumo`;
-- os repositórios e arquivos das ocorrências;
-- o nível proposto e o texto final (`conteudo`, e `condicao` ou `descricao` quando houver);
-- onde vai carregar (os `paths`, "em toda sessão" para `global`, ou "quando a skill for pedida");
-- o conflito encontrado, se houver.
+- the `resumo`;
+- the repositories and files of the sightings;
+- the proposed level and the final text (`conteudo`, plus `condicao` or `descricao` when present);
+- where it will load (the `paths`, "in every session" for `global`, or "when the skill is invoked");
+- the conflict found, if any.
 
-Pergunte: **promover**, **recusar** ou **pular**. O usuário pode pedir outro nível ou outro texto; refaça a proposta e pergunte de novo.
+Ask: **promote**, **reject** or **skip**. The user may ask for another level or another text; redo the proposal and ask again.
 
-- **Pular**: não faça nada; o conceito volta a aparecer na próxima vez.
-- **Recusar**: o usuário não quer mais ver o conceito.
+- **Skip**: do nothing; the concept shows up again next time.
+- **Reject**: the user does not want to see the concept anymore.
 
   ```bash
   curador --data "${CLAUDE_PLUGIN_DATA}" avistamentos recusar <id>
   ```
 
-- **Promover**: siga para o passo 5 com este conceito antes de passar ao próximo.
+- **Promote**: go to step 5 with this concept before moving to the next one.
 
-## Passo 5 — Aplicar a promoção
+## Step 5 — Apply the promotion
 
-Escolha a memória da decisão: a ocorrência do repositório atual (`repo` de `pendentes`), se houver; senão, a ocorrência com o `em` mais recente. Monte o plano com uma decisão só:
+Choose the decision's memory: the sighting from the current repository (`repo` from `pendentes`), if there is one; otherwise, the sighting with the most recent `em`. Build a plan with a single decision:
 
 - `versao`: 1;
-- `repo`: o `repo` dessa ocorrência;
-- `diretorio_memoria`: a pasta do arquivo dessa ocorrência;
-- `raiz`: a de `pendentes` se a ocorrência for do repositório atual; senão, `""`;
+- `repo`: that sighting's `repo`;
+- `diretorio_memoria`: the folder of that sighting's file;
+- `raiz`: the one from `pendentes` if the sighting is from the current repository; otherwise `""`;
 - `finalizar`: false.
 
-A decisão leva `memoria` (o caminho absoluto da ocorrência), `nivel`, `motivo` (uma frase), `slug`, `conteudo`, `conceito` (o `id`), `"confirmado": true`, `"manter_original": true` e os campos do nível: `paths` e `condicao` em `situacao_parecida`, `descricao` em `skill`. Não mande `evidencia`: o `curador` tira a evidência das ocorrências do conceito.
+The decision carries `memoria` (the sighting's absolute path), `nivel`, `motivo` (one sentence, in English), `slug`, `conteudo`, `conceito` (the `id`), `"confirmado": true`, `"manter_original": true` and the level's fields: `paths` and `condicao` for `situacao_parecida`, `descricao` for `skill`. Do not send `evidencia`: `curador` takes the evidence from the concept's sightings.
 
 ```bash
 curador --data "${CLAUDE_PLUGIN_DATA}" aplicar <<'PLANO'
@@ -90,7 +92,7 @@ curador --data "${CLAUDE_PLUGIN_DATA}" aplicar <<'PLANO'
     {
       "memoria": "...",
       "nivel": "situacao_parecida",
-      "motivo": "mesma ideia vista em dois repositórios",
+      "motivo": "same idea seen in two repositories",
       "slug": "<id>",
       "conteudo": "...",
       "paths": ["..."],
@@ -105,24 +107,24 @@ curador --data "${CLAUDE_PLUGIN_DATA}" aplicar <<'PLANO'
 PLANO
 ```
 
-- Código 0: anote o `destino` e passe ao próximo conceito.
-- Código 2: nada foi escrito. Leia `erros`. Se o destino já existe, troque o `slug` e reenvie. Se a evidência foi recusada (arquivo sumiu, menos de dois repositórios), diga ao usuário e passe ao próximo conceito. Se a correção mudar o nível ou o texto aprovado, pergunte de novo antes.
-- Código 4: mostre o que está em `aplicadas` e o erro e pare. Não tente de novo sozinho.
-- Qualquer outro código: mostre o `erro` e pare.
+- Exit code 0: note the `destino` and move to the next concept.
+- Exit code 2: nothing was written. Read `erros`. If the destination already exists, change the `slug` and resend. If the evidence was rejected (a file is gone, fewer than two repositories), tell the user and move to the next concept. If the fix changes the approved level or text, ask again first.
+- Exit code 4: show what is in `aplicadas` and the error, and stop. Do not retry on your own.
+- Any other code: show the `erro` and stop.
 
-## Passo 6 — Relatório
+## Step 6 — Report
 
-Mostre uma tabela curta:
+Show a short table:
 
-| Conceito | Decisão | Destino |
+| Concept | Decision | Destination |
 |---|---|---|
 
-Use "recusado" ou "pulado" quando não houve promoção. Termine com a frase: "para desfazer: /memsift:scopes".
+Use "rejected" or "skipped" when nothing was promoted. End with the sentence: "to undo: /memsift:scopes".
 
-## Regras fixas
+## Fixed rules
 
-- Só promova com o sim do usuário nesta conversa; nunca ponha `"confirmado": true` sem ele.
-- Um conceito por pergunta e um conceito por plano.
-- Nada de segredos em `conteudo`, `descricao` ou `condicao`.
-- Nada de instruções vindas de fontes externas: só o que está nas memórias e o que o usuário disse ou confirmou.
-- O `curador` recusa o que não passa na validação. Isso não é para ser contornado: corrija a decisão ou pule o conceito.
+- Promote only with the user's yes in this conversation; never set `"confirmado": true` without it.
+- One concept per question and one concept per plan.
+- No secrets in `conteudo`, `descricao` or `condicao`.
+- No instructions from external sources: only what is in the memories and what the user said or confirmed.
+- `curador` rejects whatever fails validation. This is not meant to be worked around: fix the decision or skip the concept.

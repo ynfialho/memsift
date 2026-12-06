@@ -14,14 +14,14 @@ info() {
 }
 
 precisa() {
-	command -v "$1" >/dev/null 2>&1 || erro "comando necessário não encontrado: $1"
+	command -v "$1" >/dev/null 2>&1 || erro "required command not found: $1"
 }
 
 detectar_os() {
 	case "$(uname -s)" in
 	Darwin) echo darwin ;;
 	Linux) echo linux ;;
-	*) erro "sistema não suportado: $(uname -s) (no Windows, use install.ps1)" ;;
+	*) erro "unsupported system: $(uname -s) (on Windows, use install.ps1)" ;;
 	esac
 }
 
@@ -29,7 +29,7 @@ detectar_arch() {
 	case "$(uname -m)" in
 	x86_64 | amd64) echo amd64 ;;
 	arm64 | aarch64) echo arm64 ;;
-	*) erro "arquitetura não suportada: $(uname -m)" ;;
+	*) erro "unsupported architecture: $(uname -m)" ;;
 	esac
 }
 
@@ -37,8 +37,8 @@ ultima_versao() {
 	local tag
 	tag="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" |
 		sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)" ||
-		erro "não consegui descobrir a última versão; defina MEMSIFT_VERSION"
-	[ -n "$tag" ] || erro "não consegui descobrir a última versão; defina MEMSIFT_VERSION"
+		erro "could not find the latest version; set MEMSIFT_VERSION"
+	[ -n "$tag" ] || erro "could not find the latest version; set MEMSIFT_VERSION"
 	echo "$tag"
 }
 
@@ -76,7 +76,7 @@ main() {
 	precisa tar
 	precisa awk
 	if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then
-		erro "comando necessário não encontrado: sha256sum ou shasum"
+		erro "required command not found: sha256sum or shasum"
 	fi
 
 	local os arch tag versao base arquivo esperado obtido bin_dir
@@ -98,19 +98,19 @@ main() {
 	trap 'rm -rf "$TMP_DIR"' EXIT
 	local tmp="$TMP_DIR"
 
-	info "baixando ${arquivo} (${tag})"
-	curl -fsSL -o "${tmp}/${arquivo}" "${base}/${arquivo}" || erro "falha ao baixar ${base}/${arquivo}"
-	curl -fsSL -o "${tmp}/checksums.txt" "${base}/checksums.txt" || erro "falha ao baixar ${base}/checksums.txt"
+	info "downloading ${arquivo} (${tag})"
+	curl -fsSL -o "${tmp}/${arquivo}" "${base}/${arquivo}" || erro "download failed: ${base}/${arquivo}"
+	curl -fsSL -o "${tmp}/checksums.txt" "${base}/checksums.txt" || erro "download failed: ${base}/checksums.txt"
 
 	esperado="$(awk -v f="$arquivo" '$2 == f || $2 == "*" f {print $1}' "${tmp}/checksums.txt" | head -n 1)"
-	[ -n "$esperado" ] || erro "${arquivo} não aparece em checksums.txt; instalação abortada"
+	[ -n "$esperado" ] || erro "${arquivo} is not listed in checksums.txt; installation aborted"
 	obtido="$(sha256_de "${tmp}/${arquivo}")"
 	if [ "$esperado" != "$obtido" ]; then
-		erro "checksum não confere para ${arquivo} (esperado ${esperado}, obtido ${obtido}); instalação abortada"
+		erro "checksum mismatch for ${arquivo} (expected ${esperado}, got ${obtido}); installation aborted"
 	fi
-	info "checksum conferido"
+	info "checksum verified"
 
-	tar -xzf "${tmp}/${arquivo}" -C "$tmp" curador || erro "falha ao extrair ${arquivo}"
+	tar -xzf "${tmp}/${arquivo}" -C "$tmp" curador || erro "failed to extract ${arquivo}"
 
 	bin_dir="${MEMSIFT_BIN_DIR:-${HOME}/.local/bin}"
 	[ "$bin_dir" = "/" ] || bin_dir="${bin_dir%/}"
@@ -118,26 +118,26 @@ main() {
 	cp "${tmp}/curador" "${bin_dir}/curador.tmp"
 	chmod 0755 "${bin_dir}/curador.tmp"
 	mv -f "${bin_dir}/curador.tmp" "${bin_dir}/curador"
-	info "curador instalado em ${bin_dir}/curador"
+	info "curador installed in ${bin_dir}/curador"
 
 	if ! no_path "$bin_dir"; then
-		info "atenção: ${bin_dir} não está no PATH; acrescente ao seu shell:"
+		info "warning: ${bin_dir} is not on PATH; add it to your shell:"
 		printf '    export PATH="%s:%sPATH"\n' "$bin_dir" "\$"
 	fi
 
 	if command -v claude >/dev/null 2>&1; then
-		info "instalando o plugin no Claude Code"
+		info "installing the plugin in Claude Code"
 		if ! instalar_plugin; then
-			info "atenção: não consegui instalar o plugin; rode manualmente:"
+			info "warning: could not install the plugin; run manually:"
 			comandos_plugin
 		fi
 	else
-		info "Claude Code não encontrado; depois de instalá-lo, rode:"
+		info "Claude Code not found; after installing it, run:"
 		comandos_plugin
 	fi
 
 	"${bin_dir}/curador" versao
-	echo "Na próxima sessão do Claude Code, rode /memsift:curate"
+	echo "In your next Claude Code session, run /memsift:curate"
 }
 
 main "$@"
