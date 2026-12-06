@@ -1,5 +1,5 @@
 ---
-name: memoria-escopos
+name: scopes
 description: Mostra os aprendizados curados pelo memsift em cada nível de escopo e permite desfazer, mover ou apagar. Use quando o usuário quiser ver, revisar ou desfazer o que foi curado.
 disable-model-invocation: true
 allowed-tools: Bash(curador *) Read Grep Glob
@@ -26,13 +26,13 @@ Se o usuário pedir tudo, de todos os repositórios: `curador --data "${CLAUDE_P
 
 Uma seção por nível, nesta ordem, pulando os vazios:
 
-- **Repositório:** só a contagem (`repositorio.memorias`) e o tamanho do índice (`repositorio.indice.linhas` linhas, `repositorio.indice.bytes` bytes). Se `repositorio.indice.acima_do_limite` for verdadeiro, avise que o `MEMORY.md` passou do que o Claude Code carrega e sugira `/memsift:curar-memoria`.
+- **Repositório:** só a contagem (`repositorio.memorias`) e o tamanho do índice (`repositorio.indice.linhas` linhas, `repositorio.indice.bytes` bytes). Se `repositorio.indice.acima_do_limite` for verdadeiro, avise que o `MEMORY.md` passou do que o Claude Code carrega e sugira `/memsift:curate`.
 - **Parte do repositório**, **Situação parecida**, **Global:** tabela com id curto (os 4 caracteres depois do `-`), `resumo` e onde carrega (os `paths`, ou "sempre" no global).
 - **Skill:** tabela com id curto, `nome` e `descricao`.
 
 Depois, **Decisões recentes** (`decisoes_recentes`, mais recente primeiro): id curto, memória (só o nome do arquivo de `memoria`), `nivel` e `destino`.
 
-Se tudo estiver vazio, diga que o memsift ainda não curou nada e sugira `/memsift:curar-memoria`. Termine perguntando se o usuário quer desfazer, mover ou apagar algo.
+Se tudo estiver vazio, diga que o memsift ainda não curou nada e sugira `/memsift:curate`. Termine perguntando se o usuário quer desfazer, mover ou apagar algo.
 
 ## Passo 3 — Achar a decisão
 
@@ -63,7 +63,7 @@ Decida e confirme **antes** de desfazer, para que uma recusa não deixe o usuár
    - `curador --data "${CLAUDE_PLUGIN_DATA}" memorias --todos`
    - `curador --data "${CLAUDE_PLUGIN_DATA}" inventario`
 2. Leia com Read o texto atual do aprendizado: o `destino` da decisão quando for diferente de `memoria`; senão, o arquivo em `removidos[].backup` (decisão `descartar`) ou a própria `memoria`.
-3. Leia com Read `${CLAUDE_PLUGIN_ROOT}/skills/curar-memoria/SKILL.md` e aplique os passos 2 a 4 dela a esse texto e ao nível pedido: campos do nível, evidência de 2+ repositórios lidos nesta conversa para `situacao_parecida` e `skill`, checagem de conflitos com Grep no inventário e o sim do usuário para `"confirmado": true` em `situacao_parecida`, `skill` e `global`. O `curador` recusa a decisão sem isso. Se o usuário recusar ou faltar evidência, pare aqui: nada foi mudado.
+3. Leia com Read `${CLAUDE_PLUGIN_ROOT}/skills/curate/SKILL.md` e aplique os passos 2 a 4 dela a esse texto e ao nível pedido: campos do nível, evidência de 2+ repositórios lidos nesta conversa para `situacao_parecida` e `skill`, checagem de conflitos com Grep no inventário e o sim do usuário para `"confirmado": true` em `situacao_parecida`, `skill` e `global`. O `curador` recusa a decisão sem isso. Se o usuário recusar ou faltar evidência, pare aqui: nada foi mudado.
 4. Desfaça a decisão como em **Desfazer**. Se não der código 0, pare.
 5. Confirme com Read que a memória voltou ao caminho `memoria` e envie um plano com uma única decisão e `"finalizar": false`:
 

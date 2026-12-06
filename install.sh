@@ -137,7 +137,7 @@ main() {
 	fi
 
 	"${bin_dir}/curador" versao
-	echo "Na próxima sessão do Claude Code, rode /memsift:curar-memoria"
+	echo "Na próxima sessão do Claude Code, rode /memsift:curate"
 }
 
 main "$@"

@@ -131,7 +131,7 @@ try {
     }
 
     & $destino versao
-    Write-Host 'Na próxima sessão do Claude Code, rode /memsift:curar-memoria'
+    Write-Host 'Na próxima sessão do Claude Code, rode /memsift:curate'
 } finally {
     Remove-Item -Recurse -Force -Path $tmp -ErrorAction SilentlyContinue
 }

@@ -1,5 +1,5 @@
 ---
-name: curar-memoria
+name: curate
 description: Cura as memórias novas do auto memory deste repositório e decide o escopo de cada aprendizado (descartar, repositório, parte do repositório, situação parecida, skill pessoal ou global). Use quando o usuário pedir para curar memórias ou quando o memsift avisar que há memórias para curar.
 disable-model-invocation: true
 allowed-tools: Bash(curador *) Read Grep Glob
@@ -56,7 +56,7 @@ Para os níveis que escrevem fora do auto memory (`parte_repositorio`, `situacao
 
 ## Passo 2b — Registrar avistamento
 
-Faça isto para cada memória que **fica** em `repositorio` mas cuja ideia é a mesma de uma memória de outro repositório que você leu na pergunta 3. O registro deixa a ideia anotada para a skill `memoria-promover` oferecer depois. Aqui você não promove nada.
+Faça isto para cada memória que **fica** em `repositorio` mas cuja ideia é a mesma de uma memória de outro repositório que você leu na pergunta 3. O registro deixa a ideia anotada para a skill `promote` oferecer depois. Aqui você não promove nada.
 
 1. Veja os conceitos já anotados:
 
@@ -162,7 +162,7 @@ Mostre ao usuário uma tabela curta:
 | Memória | Nível | Destino |
 |---|---|---|
 
-Use `destino` da saída de `aplicar` (para `repositorio`, o próprio arquivo; para `descartar`, "removida, com backup"). Termine com a frase: "para desfazer: /memsift:memoria-escopos".
+Use `destino` da saída de `aplicar` (para `repositorio`, o próprio arquivo; para `descartar`, "removida, com backup"). Termine com a frase: "para desfazer: /memsift:scopes".
 
 ## Regras fixas
 

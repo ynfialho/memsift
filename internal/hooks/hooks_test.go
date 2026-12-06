@@ -457,7 +457,7 @@ func TestSessionStartAvisa(t *testing.T) {
 	s := decodificarSaida(t, r.saida)
 	espera := contrato.SaidaHook{HookSpecificOutput: contrato.SaidaHookEspecifica{
 		HookEventName:     "SessionStart",
-		AdditionalContext: "memsift: há 3 memórias novas para curar neste repositório. Quando for conveniente, sugira ao usuário rodar /memsift:curar-memoria.",
+		AdditionalContext: "memsift: há 3 memórias novas para curar neste repositório. Quando for conveniente, sugira ao usuário rodar /memsift:curate.",
 	}}
 	if s != espera {
 		t.Errorf("saída = %+v", s)
@@ -511,7 +511,7 @@ func TestSessionStartIndiceGrande(t *testing.T) {
 	if s.HookSpecificOutput.AdditionalContext != Aviso(1)+avisoIndice {
 		t.Errorf("additionalContext = %q", s.HookSpecificOutput.AdditionalContext)
 	}
-	if !strings.HasSuffix(s.HookSpecificOutput.AdditionalContext, "curar-memoria. O índice MEMORY.md passou do limite de carregamento (200 linhas/25 KB); a curadoria resolve isso.") {
+	if !strings.HasSuffix(s.HookSpecificOutput.AdditionalContext, "curate. O índice MEMORY.md passou do limite de carregamento (200 linhas/25 KB); a curadoria resolve isso.") {
 		t.Errorf("frase do índice = %q", s.HookSpecificOutput.AdditionalContext)
 	}
 }
