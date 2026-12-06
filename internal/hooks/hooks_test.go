@@ -457,7 +457,7 @@ func TestSessionStartAvisa(t *testing.T) {
 	s := decodificarSaida(t, r.saida)
 	espera := contrato.SaidaHook{HookSpecificOutput: contrato.SaidaHookEspecifica{
 		HookEventName:     "SessionStart",
-		AdditionalContext: "memsift: há 3 memórias novas para curar neste repositório. Quando for conveniente, sugira ao usuário rodar /memsift:curate.",
+		AdditionalContext: "memsift: 3 new memories to curate in this repository. When convenient, suggest the user run /memsift:curate.",
 	}}
 	if s != espera {
 		t.Errorf("saída = %+v", s)
@@ -485,10 +485,10 @@ func TestSessionStartIgualAoExemploDoContrato(t *testing.T) {
 }
 
 func TestAvisoSingular(t *testing.T) {
-	if got := Aviso(1); !strings.HasPrefix(got, "memsift: há 1 memória nova para curar neste repositório.") {
+	if got := Aviso(1); !strings.HasPrefix(got, "memsift: 1 new memory to curate in this repository.") {
 		t.Errorf("Aviso(1) = %q", got)
 	}
-	if got := Aviso(2); !strings.HasPrefix(got, "memsift: há 2 memórias novas para curar") {
+	if got := Aviso(2); !strings.HasPrefix(got, "memsift: 2 new memories to curate") {
 		t.Errorf("Aviso(2) = %q", got)
 	}
 }
@@ -511,7 +511,7 @@ func TestSessionStartIndiceGrande(t *testing.T) {
 	if s.HookSpecificOutput.AdditionalContext != Aviso(1)+avisoIndice {
 		t.Errorf("additionalContext = %q", s.HookSpecificOutput.AdditionalContext)
 	}
-	if !strings.HasSuffix(s.HookSpecificOutput.AdditionalContext, "curate. O índice MEMORY.md passou do limite de carregamento (200 linhas/25 KB); a curadoria resolve isso.") {
+	if !strings.HasSuffix(s.HookSpecificOutput.AdditionalContext, "curate. The MEMORY.md index is past the load limit (200 lines/25 KB); curation fixes this.") {
 		t.Errorf("frase do índice = %q", s.HookSpecificOutput.AdditionalContext)
 	}
 }
@@ -648,7 +648,7 @@ func TestSessionStartErros(t *testing.T) {
 func TestPreCompact(t *testing.T) {
 	amb := ambienteteste.Novo(t)
 	r := executar(t, amb, entradaJSON(t, contrato.EntradaHook{HookEventName: "PreCompact", Trigger: "auto"}), EventoPreCompact)
-	espera := "Ao resumir esta conversa, preserve numa seção \"Aprendizados da sessão\", com as palavras do usuário quando possível: correções que o usuário fez ao seu trabalho, preferências declaradas, decisões tomadas e seus motivos, e fatos sobre o projeto que não estão no código. Não inclua segredos.\n"
+	espera := "When summarizing this conversation, keep a section called \"Session learnings\", in the user's own words when possible: corrections the user made to your work, stated preferences, decisions made and their reasons, and facts about the project that are not in the code. Do not include secrets.\n"
 	if r.saida != espera {
 		t.Errorf("saída = %q", r.saida)
 	}

@@ -4,13 +4,13 @@
     "name": "ynfialho"
   },
   "metadata": {
-    "description": "Marketplace do plugin memsift."
+    "description": "Marketplace for the memsift plugin."
   },
   "plugins": [
     {
       "name": "memsift",
       "source": "./plugin",
-      "description": "Cura o auto memory do Claude Code e decide o escopo de cada aprendizado."
+      "description": "Curates Claude Code auto memory and decides the scope of each learning."
     }
   ]
 }

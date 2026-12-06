@@ -22,9 +22,9 @@ const (
 	limiteEntrada = 1 << 20
 )
 
-const TextoPreCompact = `Ao resumir esta conversa, preserve numa seção "Aprendizados da sessão", com as palavras do usuário quando possível: correções que o usuário fez ao seu trabalho, preferências declaradas, decisões tomadas e seus motivos, e fatos sobre o projeto que não estão no código. Não inclua segredos.`
+const TextoPreCompact = `When summarizing this conversation, keep a section called "Session learnings", in the user's own words when possible: corrections the user made to your work, stated preferences, decisions made and their reasons, and facts about the project that are not in the code. Do not include secrets.`
 
-const avisoIndice = " O índice MEMORY.md passou do limite de carregamento (200 linhas/25 KB); a curadoria resolve isso."
+const avisoIndice = " The MEMORY.md index is past the load limit (200 lines/25 KB); curation fixes this."
 
 var ErrEventoDesconhecido = errors.New("evento de hook desconhecido")
 
@@ -176,11 +176,11 @@ func PreCompact(stdout io.Writer) error {
 }
 
 func Aviso(pendentes int) string {
-	quantas := fmt.Sprintf("há %d memórias novas", pendentes)
+	quantas := fmt.Sprintf("%d new memories", pendentes)
 	if pendentes == 1 {
-		quantas = "há 1 memória nova"
+		quantas = "1 new memory"
 	}
-	return "memsift: " + quantas + " para curar neste repositório. Quando for conveniente, sugira ao usuário rodar /memsift:curate."
+	return "memsift: " + quantas + " to curate in this repository. When convenient, suggest the user run /memsift:curate."
 }
 
 func naFila(fila contrato.Fila, repo string) bool {

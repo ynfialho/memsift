@@ -1,7 +1,7 @@
 {
   "name": "memsift",
   "version": "0.1.0",
-  "description": "Cura o auto memory do Claude Code e decide o escopo de cada aprendizado.",
+  "description": "Curates Claude Code auto memory and decides the scope of each learning.",
   "author": { "name": "ynfialho" },
   "repository": "https://github.com/ynfialho/memsift",
   "license": "MIT"
