@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" alt="memsift" width="400">
+  </picture>
+</p>
+
 # memsift
 
 Plugin do Claude Code que cura o auto memory nativo.
